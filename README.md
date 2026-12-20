@@ -214,23 +214,7 @@ curl -I https://<你的域名>/assets/<index-xxxx.js>
 - `/assets/*`（Vite 产物，文件名带内容哈希）设置 `Cache-Control: public, max-age=31536000, immutable`；
 - `index.html`、`/data/*.json` 等保持 Cloudflare 默认的 `public, max-age=0, must-revalidate` + ETag 协商缓存：新快照部署后立即生效，也避免旧 `catalog.json` 与新索引文件跨批次混用。
 
-### 使用 GitHub Actions 自动刷新数据并部署
-
-仓库附带 `.github/workflows/deploy-pages.yml`，在推送到 `main`、每天 02:30 UTC（北京时间 10:30）以及手动触发（Actions → Run workflow）时执行：
-
-```
-npm ci → npm run data:build（重新抓取上游 meta 分支）→ npm test → npm run build → wrangler pages deploy dist --project-name=meta-rules-atlas
-```
-
-启用步骤：
-
-1. 先在 Cloudflare Pages 中存在名为 `meta-rules-atlas` 的项目（按方式 1A 或 1B 创建一次即可）。
-2. 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 添加两个 Repository secret：
-   - `CLOUDFLARE_API_TOKEN`：在 Cloudflare **My Profile → API Tokens** 创建，权限至少包含 **Cloudflare Pages: Edit**（若改用 Workers，则改为 **Workers Scripts: Edit**）。
-   - `CLOUDFLARE_ACCOUNT_ID`：在 Dashboard 的 Workers & Pages 概览页右侧或账户 URL 中可以看到。
-3. 推送到 `main` 或在 Actions 页手动运行工作流即可。
-
-如果不想每天自动刷新数据，删除工作流中的 `schedule` 触发段落即可；如果部署目标是 Workers，把最后一步的 `command` 改为 `deploy`（并把项目名参数去掉，改由 `wrangler.jsonc` 的 `name` 决定）。
+> 仓库不附带 GitHub Actions 工作流，数据刷新与部署均在本地（或你自己的 CI）通过上面的 `npm run data:build`、`npm run build` 与 `deploy:*` 脚本完成。
 
 ### Cloudflare 平台限制核对
 
