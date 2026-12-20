@@ -1,0 +1,35 @@
+{
+  "name": "meta-rules-atlas",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MetaCubeX/meta-rules-dat 集合浏览器与包含验证工具",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "preview:workers": "npm run build && wrangler dev",
+    "preview:pages": "npm run build && wrangler pages dev dist",
+    "test": "vitest run",
+    "data:build": "node scripts/build-data.mjs",
+    "deploy:workers": "npm run build && wrangler deploy",
+    "deploy:pages": "npm run build && wrangler pages deploy dist --project-name meta-rules-atlas"
+  },
+  "dependencies": {
+    "@douyinfe/semi-icons": "^2.105.2",
+    "@douyinfe/semi-ui": "^2.105.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.30.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "18.3.33",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "5.2.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

@@ -1,0 +1,326 @@
+/* Minimal layout glue on top of Semi Design's default styles and tokens.
+   Component look & feel comes from @douyinfe/semi-ui; this file only defines
+   page shell geometry, our own layout helpers and content blocks (code/pre). */
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background: var(--semi-color-bg-1);
+  color: var(--semi-color-text-0);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.app-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.app-nav-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.app-main {
+  flex: 1 0 auto;
+  padding: 32px 0 56px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.inline-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.flex-1 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mono {
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+.brand-link {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.25;
+}
+
+.brand-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--semi-color-text-0);
+  white-space: nowrap;
+}
+
+.brand-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--semi-color-text-2);
+  white-space: nowrap;
+}
+
+.app-footer {
+  border-top: 1px solid var(--semi-color-border);
+  background: var(--semi-color-fill-0);
+  padding: 40px 0 24px;
+}
+
+.app-header-desktop {
+  display: block;
+}
+
+.app-header-mobile {
+  display: none;
+}
+
+.code-block {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--semi-color-fill-0);
+  border: 1px solid var(--semi-color-border);
+  border-radius: var(--semi-border-radius-small);
+  color: var(--semi-color-text-0);
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-preview {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: var(--semi-color-fill-0);
+  border: 1px solid var(--semi-color-border);
+  border-radius: var(--semi-border-radius-small);
+  max-height: 360px;
+  overflow: auto;
+  padding: 8px 0;
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 20px;
+  color: var(--semi-color-text-0);
+}
+
+.code-preview-line {
+  display: flex;
+  gap: 12px;
+  padding: 0 12px;
+  white-space: pre;
+}
+
+.code-preview-ln {
+  flex: 0 0 36px;
+  text-align: right;
+  color: var(--semi-color-text-3);
+  user-select: none;
+}
+
+.row-clickable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.row-clickable:hover {
+  background-color: var(--semi-color-fill-0);
+}
+
+.search-option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.search-option-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.search-option-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.search-option-sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-option-meta {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.smart-search-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.search-empty {
+  padding: 20px 12px;
+  text-align: center;
+}
+
+.search-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: var(--semi-border-radius-small);
+  background: var(--semi-color-fill-0);
+  color: var(--semi-color-text-2);
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.browse-panel {
+  scroll-margin-top: 84px;
+}
+
+.table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.browse-search {
+  width: 360px;
+  max-width: 100%;
+}
+
+.checker-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.hits-search {
+  width: 280px;
+  max-width: 100%;
+}
+
+.about-toc {
+  position: sticky;
+  top: 84px;
+}
+
+.cta-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 991px) {
+  .about-toc {
+    position: static;
+  }
+
+  .cta-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-header-desktop {
+    display: none;
+  }
+
+  .app-header-mobile {
+    display: block;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-container {
+    padding: 0 16px;
+  }
+
+  .app-main {
+    padding: 24px 0 40px;
+  }
+
+  .browse-search {
+    width: 100%;
+  }
+
+  .app-footer {
+    padding: 28px 0 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .checker-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hits-search {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .search-option-meta {
+    display: none;
+  }
+
+  .row-metric-optional {
+    display: none;
+  }
+}

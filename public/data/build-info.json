@@ -1,0 +1,213 @@
+{
+  "repo": "MetaCubeX/meta-rules-dat",
+  "branch": "meta",
+  "commit": "65cb85b26572d5d803a17fb86fae9a17c3fa2c92",
+  "commitShort": "65cb85b",
+  "updatedAt": "2026-12-19T01:30:57Z",
+  "generatedAt": "2026-12-20T00:44:54.213Z",
+  "counts": {
+    "collections": 86411,
+    "entries": 2407027,
+    "geosite": 2063,
+    "geositeFull": 2039,
+    "geositeLite": 24,
+    "geoip": 273,
+    "geoipFull": 261,
+    "geoipLite": 12,
+    "asn": 84075
+  },
+  "entries": {
+    "all": 2407027,
+    "geosite": 242740,
+    "geositeFull": 233764,
+    "geositeLite": 8976,
+    "geoip": 1091176,
+    "geoipFull": 1075555,
+    "geoipLite": 15621,
+    "asn": 1073111
+  },
+  "bytes": {
+    "all": {
+      "list": 42905323,
+      "mrs": 13217021,
+      "yaml": 31983164
+    },
+    "geosite": {
+      "list": 3909205,
+      "mrs": 1777729,
+      "yaml": 5386293
+    },
+    "geoip": {
+      "list": 20047085,
+      "mrs": 4031350,
+      "yaml": 26596871
+    },
+    "asn": {
+      "list": 18949033,
+      "mrs": 7407942,
+      "yaml": 0
+    }
+  },
+  "geositeGroups": [
+    {
+      "key": "service",
+      "label": "服务与品牌",
+      "collections": 1830,
+      "entries": 48531
+    },
+    {
+      "key": "category",
+      "label": "类别规则",
+      "collections": 227,
+      "entries": 47871
+    },
+    {
+      "key": "region",
+      "label": "地区规则",
+      "collections": 6,
+      "entries": 146338
+    }
+  ],
+  "geoipGroups": [
+    {
+      "key": "country",
+      "label": "国家 / 地区",
+      "collections": 252,
+      "entries": 1064455
+    },
+    {
+      "key": "special",
+      "label": "特殊用途",
+      "collections": 21,
+      "entries": 26721
+    }
+  ],
+  "attrs": [
+    {
+      "key": "cn",
+      "label": "中国大陆属性",
+      "collections": 166,
+      "entries": 3220
+    },
+    {
+      "key": "ads",
+      "label": "广告属性",
+      "collections": 133,
+      "entries": 4507
+    },
+    {
+      "key": "telemetry",
+      "label": "遥测 / 上报属性",
+      "collections": 104,
+      "entries": 1746
+    },
+    {
+      "key": "!cn",
+      "label": "非中国大陆属性",
+      "collections": 65,
+      "entries": 1089
+    }
+  ],
+  "topAsn": [
+    {
+      "name": "AS7922",
+      "num": 7922,
+      "count": 83953,
+      "list": 1721904,
+      "mrs": 48884
+    },
+    {
+      "name": "AS7018",
+      "num": 7018,
+      "count": 67475,
+      "list": 1438495,
+      "mrs": 43243
+    },
+    {
+      "name": "AS701",
+      "num": 701,
+      "count": 29207,
+      "list": 585807,
+      "mrs": 19733
+    },
+    {
+      "name": "AS20001",
+      "num": 20001,
+      "count": 25221,
+      "list": 532993,
+      "mrs": 14856
+    },
+    {
+      "name": "AS22773",
+      "num": 22773,
+      "count": 25086,
+      "list": 535238,
+      "mrs": 17262
+    },
+    {
+      "name": "AS20115",
+      "num": 20115,
+      "count": 20751,
+      "list": 430447,
+      "mrs": 14257
+    },
+    {
+      "name": "AS11427",
+      "num": 11427,
+      "count": 19355,
+      "list": 417885,
+      "mrs": 10967
+    },
+    {
+      "name": "AS4134",
+      "num": 4134,
+      "count": 15769,
+      "list": 267622,
+      "mrs": 29163
+    },
+    {
+      "name": "AS14593",
+      "num": 14593,
+      "count": 12403,
+      "list": 289636,
+      "mrs": 6347
+    },
+    {
+      "name": "AS20940",
+      "num": 20940,
+      "count": 10018,
+      "list": 180637,
+      "mrs": 16652
+    }
+  ],
+  "outputs": {
+    "catalog.json": {
+      "bytes": 493549,
+      "gzipBytes": 56650
+    },
+    "asn.json": {
+      "bytes": 1254762,
+      "gzipBytes": 394156
+    },
+    "domains.json": {
+      "bytes": 4198690,
+      "gzipBytes": 1080993
+    },
+    "ip-geo-v4.json": {
+      "bytes": 10169177,
+      "gzipBytes": 2144518
+    },
+    "ip-geo-v6.json": {
+      "bytes": 10976215,
+      "gzipBytes": 1604164
+    },
+    "ip-asn-v4.json": {
+      "bytes": 12557979,
+      "gzipBytes": 2870929
+    },
+    "ip-asn-v6.json": {
+      "bytes": 8867714,
+      "gzipBytes": 1475143
+    }
+  }
+}
