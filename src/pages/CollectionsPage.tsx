@@ -1,30 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Avatar,
-  Banner,
   Button,
-  Card,
-  Col,
-  Divider,
-  Empty,
-  Input,
-  List,
+  ContentSwitcher,
+  DismissibleTag,
+  InlineNotification,
   Pagination,
-  RadioGroup,
-  Row,
+  Search,
   Select,
-  Skeleton,
-  Space,
+  SelectItem,
+  SkeletonText,
+  Switch,
   Tag,
-  Typography,
-} from '@douyinfe/semi-ui';
-import {
-  IconArrowRight,
-  IconFilter,
-  IconRefresh,
-  IconSearch,
-} from '@douyinfe/semi-icons';
+  Tile,
+} from '@carbon/react';
+import { ArrowRight, Filter, Renew } from '@carbon/icons-react';
 import { AttrChips } from '../components/AttrChips';
 import { KindIcon } from '../components/KindIcon';
 import { useApp, useCatalog } from '../context/AppContext';
@@ -47,6 +37,7 @@ import {
 const PAGE_SIZE = 20;
 const ALL_VALUE = '__all__';
 const TABS: CollectionKind[] = ['geosite', 'geoip', 'asn'];
+const VARIANTS = ['all', 'full', 'lite'] as const;
 
 type SortKey = 'count-desc' | 'count-asc' | 'name-asc' | 'size-desc' | 'num-asc' | 'num-desc';
 
@@ -148,31 +139,10 @@ function Metric({
   className?: string;
 }) {
   return (
-    <Space vertical align="end" spacing={0} className={className}>
-      <Typography.Text strong>{value}</Typography.Text>
-      <Typography.Text type="tertiary" size="small">
-        {label}
-      </Typography.Text>
-    </Space>
-  );
-}
-
-function RowNameButton({ label, onClick, ariaLabel }: { label: string; onClick: () => void; ariaLabel: string }) {
-  return (
-    <Button
-      theme="borderless"
-      type="primary"
-      size="small"
-      className="mono"
-      style={{ padding: 0, height: 'auto' }}
-      aria-label={ariaLabel}
-      onClick={(event) => {
-        event.stopPropagation();
-        onClick();
-      }}
-    >
-      {label}
-    </Button>
+    <span className={`metric ${className ?? ''}`}>
+      <strong className="metric-value">{value}</strong>
+      <span className="cds--helper-text app-muted">{label}</span>
+    </span>
   );
 }
 
@@ -192,87 +162,65 @@ function CollectionRow({ collection, onOpen }: { collection: Collection; onOpen:
   }
   const subText = details.length ? `${subtitle} · ${details.join(' · ')}` : subtitle;
   return (
-    <List.Item
-      className="row-clickable"
-      style={{ padding: '12px 8px', borderRadius: 'var(--semi-border-radius-small)' }}
-      onClick={() => onOpen(collection.id)}
-      header={<KindIcon kind={collection.kind} size="md" />}
-      main={
-        <div style={{ minWidth: 0 }}>
-          <Space align="center" spacing={8} wrap>
-            <RowNameButton
-              label={collection.name}
-              ariaLabel={`查看集合 ${collection.name} 的详情`}
-              onClick={() => onOpen(collection.id)}
-            />
+    <li className="result-item">
+      <button
+        type="button"
+        className="result-row"
+        aria-label={`查看集合 ${collection.name} 的详情`}
+        onClick={() => onOpen(collection.id)}
+      >
+        <KindIcon kind={collection.kind} size="md" />
+        <span className="result-main">
+          <span className="result-title-line">
+            <span className="mono result-name">{collection.name}</span>
             {collection.variant === 'lite' && (
-              <Tag color="orange" type="light" size="small">
-                LITE
-              </Tag>
+              <Tag type="magenta" size="sm">LITE</Tag>
             )}
             {title.toLowerCase() !== collection.name.toLowerCase() && (
-              <Typography.Text type="secondary" size="small">
-                {title}
-              </Typography.Text>
+              <span className="cds--helper-text app-secondary">{title}</span>
             )}
             <AttrChips attrs={collection.attrs} size="sm" />
-          </Space>
-          <div>
-            <Typography.Text type="tertiary" size="small">
-              {subText}
-            </Typography.Text>
-          </div>
-        </div>
-      }
-      extra={
-        <Space align="center" spacing={12}>
+          </span>
+          <span className="cds--helper-text app-muted result-sub">{subText}</span>
+        </span>
+        <span className="result-metrics">
           <Metric value={formatNumber(collection.count)} label="条规则" />
           <Metric
             value={formatBytes(collection.sizes.mrs ?? collection.sizes.list)}
             label={collection.sizes.mrs ? 'MRS' : 'LIST'}
             className="row-metric-optional"
           />
-          <IconArrowRight style={{ color: 'var(--semi-color-text-3)' }} />
-        </Space>
-      }
-    />
+          <ArrowRight size={16} className="app-icon-muted" aria-hidden="true" />
+        </span>
+      </button>
+    </li>
   );
 }
 
 function AsnRowItem({ row, onOpen }: { row: AsnRow; onOpen: (id: string) => void }) {
   return (
-    <List.Item
-      className="row-clickable"
-      style={{ padding: '12px 8px', borderRadius: 'var(--semi-border-radius-small)' }}
-      onClick={() => onOpen(row.id)}
-      header={<KindIcon kind="asn" size="md" />}
-      main={
-        <div style={{ minWidth: 0 }}>
-          <Space align="center" spacing={8} wrap>
-            <RowNameButton
-              label={row.name}
-              ariaLabel={`查看 ASN 集合 ${row.name} 的详情`}
-              onClick={() => onOpen(row.id)}
-            />
-            <Typography.Text type="secondary" size="small">
-              自治系统网段集合
-            </Typography.Text>
-          </Space>
-          <div>
-            <Typography.Text type="tertiary" size="small">
-              CIDR 网段 · asn/{row.name}.list
-            </Typography.Text>
-          </div>
-        </div>
-      }
-      extra={
-        <Space align="center" spacing={12}>
+    <li className="result-item">
+      <button
+        type="button"
+        className="result-row"
+        aria-label={`查看 ASN 集合 ${row.name} 的详情`}
+        onClick={() => onOpen(row.id)}
+      >
+        <KindIcon kind="asn" size="md" />
+        <span className="result-main">
+          <span className="result-title-line">
+            <span className="mono result-name">{row.name}</span>
+            <span className="cds--helper-text app-secondary">自治系统网段集合</span>
+          </span>
+          <span className="cds--helper-text app-muted result-sub">CIDR 网段 · asn/{row.name}.list</span>
+        </span>
+        <span className="result-metrics">
           <Metric value={formatNumber(row.count)} label="条规则" />
           <Metric value={formatBytes(row.mrsSize)} label="MRS" className="row-metric-optional" />
-          <IconArrowRight style={{ color: 'var(--semi-color-text-3)' }} />
-        </Space>
-      }
-    />
+          <ArrowRight size={16} className="app-icon-muted" aria-hidden="true" />
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -477,334 +425,294 @@ export function CollectionsPage() {
   const showSkeleton = asnLoadingState || (asnLoading && !asnCatalog && tab === 'asn');
   const asnFailed = tab === 'asn' && Boolean(asnError) && !asnCatalog;
 
-  return (
-    <div className="page">
-      <Row gutter={[24, 16]} align="bottom" justify="space-between">
-        <Col xs={24} lg={14}>
-          <Space vertical align="start" spacing={8}>
-            <Typography.Text type="tertiary" size="small" strong>
-              COLLECTIONS
-            </Typography.Text>
-            <Typography.Title heading={1} style={{ margin: 0 }}>
-              集合浏览
-            </Typography.Title>
-            <Typography.Paragraph type="secondary" style={{ margin: 0, maxWidth: 680 }}>
-              浏览并筛选 meta-rules-dat 中的全部 {formatNumber(meta.counts.collections)} 个规则集合，点击任意一行查看详情、实时预览与接入配置。
-            </Typography.Paragraph>
-          </Space>
-        </Col>
-        <Col xs={24} lg={10}>
-          <Card bordered bodyStyle={{ padding: '12px 16px' }}>
-            <Row>
-              {(
-                [
-                  { label: 'GeoSite 集合', value: meta.counts.geosite },
-                  { label: 'GeoIP 集合', value: meta.counts.geoip },
-                  { label: 'ASN 集合', value: meta.counts.asn },
-                ] as const
-              ).map((item) => (
-                <Col key={item.label} span={8}>
-                  <Space vertical align="center" spacing={0} style={{ width: '100%' }}>
-                    <Typography.Title heading={4} style={{ margin: 0 }}>
-                      {formatNumber(item.value)}
-                    </Typography.Title>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.label}
-                    </Typography.Text>
-                  </Space>
-                </Col>
-              ))}
-            </Row>
-          </Card>
-        </Col>
-      </Row>
+  const variantIndex = Math.max(0, VARIANTS.indexOf(variant as (typeof VARIANTS)[number]));
+  const searchPlaceholder =
+    tab === 'asn'
+      ? '输入 AS 编号搜索，例如 13335'
+      : tab === 'geosite'
+        ? '搜索名称、说明或属性，例如 google、@cn'
+        : '搜索名称或说明，例如 cn、telegram';
 
-      <div>
-        <RadioGroup
-          type="button"
-          buttonSize="large"
+  return (
+    <div className="page collections-page">
+      <section className="page-head-row">
+        <div className="page-head-copy">
+          <span className="cds--label-01 app-muted section-eyebrow">COLLECTIONS</span>
+          <h1 className="cds--heading-04 page-title">集合浏览</h1>
+          <p className="cds--body-01 app-secondary page-desc">
+            浏览并筛选 meta-rules-dat 中的全部 {formatNumber(meta.counts.collections)} 个规则集合，点击任意一行查看详情、实时预览与接入配置。
+          </p>
+        </div>
+        <Tile className="summary-strip" aria-label="集合数量概览">
+          {(
+            [
+              { label: 'GeoSite 集合', value: meta.counts.geosite },
+              { label: 'GeoIP 集合', value: meta.counts.geoip },
+              { label: 'ASN 集合', value: meta.counts.asn },
+            ] as const
+          ).map((item) => (
+            <div key={item.label} className="summary-strip-item">
+              <strong className="cds--heading-04">{formatNumber(item.value)}</strong>
+              <span className="cds--helper-text app-muted">{item.label}</span>
+            </div>
+          ))}
+        </Tile>
+      </section>
+
+      <div className="type-switcher-wrap">
+        <ContentSwitcher
+          size="lg"
+          selectedIndex={TABS.indexOf(tab)}
+          onChange={({ index }) => switchTab(TABS[index ?? 0])}
           aria-label="集合类型"
-          value={tab}
-          onChange={(event) => switchTab(event.target.value as CollectionKind)}
-          options={TABS.map((item) => ({
-            value: item,
-            label: (
-              <Space align="center" spacing={6}>
+        >
+          {TABS.map((item) => (
+            <Switch key={item} name={item}>
+              <span className="type-switch-label">
                 <KindIcon kind={item} size="xs" />
                 <span>{KIND_META[item].label}</span>
-                <Typography.Text type="tertiary" size="small">
-                  {KIND_META[item].cn}
-                </Typography.Text>
-                <Typography.Text type="tertiary" size="small" className="mono">
-                  {formatNumber(tabCounts[item])}
-                </Typography.Text>
-              </Space>
-            ),
-          }))}
-        />
+                <span className="type-switch-cn">{KIND_META[item].cn}</span>
+                <span className="mono type-switch-count">{formatNumber(tabCounts[item])}</span>
+              </span>
+            </Switch>
+          ))}
+        </ContentSwitcher>
       </div>
 
-      <Card className="browse-panel" bordered>
-        <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-          <div className="row-between" style={{ alignItems: 'flex-start', width: '100%' }}>
-            <Typography.Paragraph type="secondary" style={{ margin: 0, maxWidth: 640 }}>
-              {TAB_DESC[tab]}
-            </Typography.Paragraph>
-            <div className="browse-search">
-              <Input
-                value={searchInput}
-                onChange={setSearchInput}
-                showClear
-                prefix={<IconSearch />}
-                placeholder={
-                  tab === 'asn'
-                    ? '输入 AS 编号搜索，例如 13335'
-                    : tab === 'geosite'
-                      ? '搜索名称、说明或属性，例如 google、@cn'
-                      : '搜索名称或说明，例如 cn、telegram'
-                }
-                aria-label="搜索集合"
-                size="large"
-              />
-            </div>
+      <Tile className="browse-panel">
+        <div className="browse-top">
+          <p className="cds--body-01 app-secondary browse-desc">{TAB_DESC[tab]}</p>
+          <div className="browse-search">
+            <Search
+              id="collections-search"
+              size="lg"
+              labelText="搜索集合"
+              placeholder={searchPlaceholder}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              onClear={() => setSearchInput('')}
+              closeButtonLabelText="清空搜索"
+            />
           </div>
+        </div>
 
-          <Space wrap align="end" spacing={12}>
-            {tab !== 'asn' && (
-              <Space vertical align="start" spacing={4}>
-                <Typography.Text type="tertiary" size="small">
-                  版本
-                </Typography.Text>
-                <RadioGroup
-                  type="button"
-                  aria-label="版本筛选"
-                  value={variant}
-                  onChange={(event) => {
-                    const value = String(event.target.value);
-                    updateParams({ variant: value === 'all' ? undefined : value });
-                  }}
-                  options={[
-                    { value: 'all', label: '全部' },
-                    { value: 'full', label: '标准版' },
-                    { value: 'lite', label: 'Lite' },
-                  ]}
-                />
-              </Space>
-            )}
-
-            {tab !== 'asn' && groupOptions.length > 0 && (
-              <Space vertical align="start" spacing={4}>
-                <Typography.Text type="tertiary" size="small">
-                  分组
-                </Typography.Text>
-                <Select
-                  value={group || ALL_VALUE}
-                  onChange={(value) => updateParams({ group: value === ALL_VALUE ? undefined : String(value) })}
-                  optionList={groupOptions}
-                  style={{ width: 144 }}
-                  dropdownMatchSelectWidth={false}
-                  aria-label="分组筛选"
-                />
-              </Space>
-            )}
-
-            {tab === 'geosite' && (
-              <Space vertical align="start" spacing={4}>
-                <Typography.Text type="tertiary" size="small">
-                  属性
-                </Typography.Text>
-                <Select
-                  value={attr || ALL_VALUE}
-                  onChange={(value) => updateParams({ attr: value === ALL_VALUE ? undefined : String(value) })}
-                  optionList={[
-                    { value: ALL_VALUE, label: '不限属性' },
-                    ...(meta.attrs || []).map((item) => ({
-                      value: item.key,
-                      label: `@${attrMeta(item.key).short} · ${attrMeta(item.key).label}`,
-                    })),
-                  ]}
-                  style={{ width: 176 }}
-                  dropdownMatchSelectWidth={false}
-                  aria-label="属性筛选"
-                />
-              </Space>
-            )}
-
-            <Space vertical align="start" spacing={4}>
-              <Typography.Text type="tertiary" size="small">
-                条目数
-              </Typography.Text>
-              <Select
-                value={min || ALL_VALUE}
-                onChange={(value) => updateParams({ min: value === ALL_VALUE ? undefined : String(value) })}
-                optionList={MIN_OPTIONS}
-                style={{ width: 132 }}
-                dropdownMatchSelectWidth={false}
-                aria-label="条目数筛选"
-              />
-            </Space>
-
-            <Space vertical align="start" spacing={4}>
-              <Typography.Text type="tertiary" size="small">
-                排序
-              </Typography.Text>
-              <Select
-                value={sort}
-                onChange={(value) => updateParams({ sort: value === 'count-desc' ? undefined : String(value) })}
-                optionList={SORT_OPTIONS[tab]}
-                style={{ width: 176 }}
-                dropdownMatchSelectWidth={false}
-                aria-label="排序方式"
-              />
-            </Space>
-
-            {hasActiveFilters && (
-              <Button theme="borderless" type="tertiary" icon={<IconRefresh />} onClick={resetFilters}>
-                重置筛选
-              </Button>
-            )}
-          </Space>
-
-          {activeChips.length > 0 && (
-            <Space wrap align="center" spacing={8} style={{ width: '100%' }}>
-              <Space align="center" spacing={4}>
-                <IconFilter size="small" style={{ color: 'var(--semi-color-text-2)' }} />
-                <Typography.Text type="tertiary" size="small">
-                  当前筛选
-                </Typography.Text>
-              </Space>
-              {activeChips.map((chip) => (
-                <Tag
-                  key={chip.key}
-                  color="blue"
-                  type="light"
-                  size="small"
-                  closable
-                  onClose={chip.onRemove}
-                  aria-label={`移除筛选：${chip.label}`}
-                >
-                  {chip.label}
-                </Tag>
-              ))}
-            </Space>
+        <div className="filter-bar">
+          {tab !== 'asn' && (
+            <div className="filter-field filter-field--variant">
+              <span className="cds--label-01 filter-label">版本</span>
+              <ContentSwitcher
+                size="sm"
+                lowContrast
+                selectedIndex={variantIndex}
+                onChange={({ index }) => {
+                  const next = VARIANTS[index ?? 0];
+                  updateParams({ variant: next === 'all' ? undefined : next });
+                }}
+                aria-label="版本筛选"
+              >
+                <Switch name="all" text="全部" />
+                <Switch name="full" text="标准版" />
+                <Switch name="lite" text="Lite" />
+              </ContentSwitcher>
+            </div>
           )}
 
-          <Divider style={{ margin: 0 }} />
-
-          <Space wrap align="center" spacing={8}>
-            {showSkeleton ? (
-              <Typography.Text type="tertiary">正在加载 ASN 目录…</Typography.Text>
-            ) : (
-              <>
-                <Typography.Text type="secondary">
-                  共 <Typography.Text strong>{formatNumber(totalRows)}</Typography.Text> 个集合
-                </Typography.Text>
-                <Typography.Text type="tertiary">·</Typography.Text>
-                <Typography.Text type="secondary">
-                  合计 <Typography.Text strong>{formatNumber(listResult.totalEntries)}</Typography.Text> 条规则
-                </Typography.Text>
-                {totalRows > PAGE_SIZE && (
-                  <>
-                    <Typography.Text type="tertiary">·</Typography.Text>
-                    <Typography.Text type="secondary">
-                      第 {safePage} / {pageCount} 页
-                    </Typography.Text>
-                  </>
-                )}
-              </>
-            )}
-          </Space>
-
-          {asnFailed ? (
-            <Banner
-              type="danger"
-              fullMode={false}
-              bordered
-              closeIcon={null}
-              title="ASN 目录加载失败"
-              description={asnError || '请检查网络后重试。'}
-              style={{ width: '100%', boxSizing: 'border-box' }}
+          {tab !== 'asn' && groupOptions.length > 0 && (
+            <Select
+              id="collections-group-filter"
+              labelText="分组"
+              hideLabel
+              size="sm"
+              className="filter-select filter-select--group"
+              value={group || ALL_VALUE}
+              onChange={(event) =>
+                updateParams({ group: event.target.value === ALL_VALUE ? undefined : event.target.value })
+              }
             >
-              <Button
-                theme="solid"
-                type="primary"
-                icon={<IconRefresh />}
-                onClick={() => {
-                  void loadAsn().catch(() => undefined);
-                }}
-                style={{ marginTop: 12 }}
-              >
-                重新加载
-              </Button>
-            </Banner>
-          ) : showSkeleton ? (
-            <div aria-busy="true" aria-label="正在加载 ASN 目录" style={{ width: '100%' }}>
-              {Array.from({ length: 8 }).map((_, index) => (
-                <div key={index} className="inline-row" style={{ padding: '12px 0' }}>
-                  <Avatar shape="square" color="grey" size="default" aria-hidden="true" />
-                  <div className="flex-1">
-                    <Skeleton active loading placeholder={<Skeleton.Paragraph rows={2} />} />
-                  </div>
-                </div>
+              {groupOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value} text={option.label} />
               ))}
-            </div>
-          ) : totalRows === 0 ? (
-            <div style={{ width: '100%', padding: '32px 0' }}>
-              <Empty
-                title="没有符合条件的集合"
-                description={
-                  tab === 'asn' && q
-                    ? `没有找到编号包含 “${q}” 的 AS 集合，请检查编号是否正确，或尝试更短的输入。`
-                    : '试试减少筛选条件、换一个关键词，或者直接重置筛选。'
-                }
-              >
-                <Button theme="outline" type="tertiary" icon={<IconRefresh />} onClick={resetFilters}>
-                  重置筛选
-                </Button>
-              </Empty>
-            </div>
+            </Select>
+          )}
+
+          {tab === 'geosite' && (
+            <Select
+              id="collections-attr-filter"
+              labelText="属性"
+              hideLabel
+              size="sm"
+              className="filter-select filter-select--attr"
+              value={attr || ALL_VALUE}
+              onChange={(event) =>
+                updateParams({ attr: event.target.value === ALL_VALUE ? undefined : event.target.value })
+              }
+            >
+              <SelectItem value={ALL_VALUE} text="不限属性" />
+              {(meta.attrs || []).map((item) => (
+                <SelectItem
+                  key={item.key}
+                  value={item.key}
+                  text={`@${attrMeta(item.key).short} · ${attrMeta(item.key).label}`}
+                />
+              ))}
+            </Select>
+          )}
+
+          <Select
+            id="collections-min-filter"
+            labelText="条目数"
+            hideLabel
+            size="sm"
+            className="filter-select filter-select--min"
+            value={min || ALL_VALUE}
+            onChange={(event) =>
+              updateParams({ min: event.target.value === ALL_VALUE ? undefined : event.target.value })
+            }
+          >
+            {MIN_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value} text={option.label} />
+            ))}
+          </Select>
+
+          <Select
+            id="collections-sort"
+            labelText="排序"
+            hideLabel
+            size="sm"
+            className="filter-select filter-select--sort"
+            value={sort}
+            onChange={(event) =>
+              updateParams({ sort: event.target.value === 'count-desc' ? undefined : event.target.value })
+            }
+          >
+            {SORT_OPTIONS[tab].map((option) => (
+              <SelectItem key={option.value} value={option.value} text={option.label} />
+            ))}
+          </Select>
+
+          {hasActiveFilters && (
+            <Button kind="ghost" size="sm" renderIcon={Renew} onClick={resetFilters} className="filter-reset">
+              重置筛选
+            </Button>
+          )}
+        </div>
+
+        {activeChips.length > 0 && (
+          <div className="active-filters">
+            <span className="inline-row active-filters-label">
+              <Filter size={16} className="app-icon-muted" aria-hidden="true" />
+              <span className="cds--helper-text app-muted">当前筛选</span>
+            </span>
+            {activeChips.map((chip) => (
+              <DismissibleTag
+                key={chip.key}
+                type="blue"
+                size="sm"
+                text={chip.label}
+                title={`移除筛选：${chip.label}`}
+                dismissTooltipLabel={`移除筛选：${chip.label}`}
+                onClose={chip.onRemove}
+              />
+            ))}
+          </div>
+        )}
+
+        <hr className="app-divider" />
+
+        <div className="browse-result-meta">
+          {showSkeleton ? (
+            <span className="cds--body-01 app-muted">正在加载 ASN 目录…</span>
           ) : (
             <>
-              {tab === 'asn' ? (
-                <List
-                  split={false}
-                  style={{ width: '100%' }}
-                  dataSource={pagedAsn}
-                  renderItem={(row: AsnRow) => <AsnRowItem key={row.id} row={row} onOpen={openCollection} />}
-                />
-              ) : (
-                <List
-                  split={false}
-                  style={{ width: '100%' }}
-                  dataSource={pagedCollections}
-                  renderItem={(collection: Collection) => (
-                    <CollectionRow key={collection.id} collection={collection} onOpen={openCollection} />
-                  )}
-                />
-              )}
+              <span className="cds--body-01 app-secondary">
+                共 <strong>{formatNumber(totalRows)}</strong> 个集合
+              </span>
+              <span className="app-muted" aria-hidden="true">·</span>
+              <span className="cds--body-01 app-secondary">
+                合计 <strong>{formatNumber(listResult.totalEntries)}</strong> 条规则
+              </span>
               {totalRows > PAGE_SIZE && (
                 <>
-                  <Divider style={{ margin: 0 }} />
-                  <div className="row-between" style={{ width: '100%' }}>
-                    <Typography.Text type="tertiary" size="small">
-                      共 {formatNumber(totalRows)} 条
-                    </Typography.Text>
-                    <Pagination
-                      currentPage={safePage}
-                      pageSize={PAGE_SIZE}
-                      total={totalRows}
-                      onPageChange={(next) => {
-                        updateParams({ page: next > 1 ? String(next) : undefined }, false);
-                        document.querySelector('.browse-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                    />
-                  </div>
+                  <span className="app-muted" aria-hidden="true">·</span>
+                  <span className="cds--body-01 app-secondary">
+                    第 {safePage} / {pageCount} 页
+                  </span>
                 </>
               )}
             </>
           )}
-        </Space>
-      </Card>
+        </div>
+
+        {asnFailed ? (
+          <InlineNotification
+            kind="error"
+            title="ASN 目录加载失败"
+            subtitle={asnError || '请检查网络后重试。'}
+            lowContrast
+            hideCloseButton
+            className="browse-notification"
+          />
+        ) : showSkeleton ? (
+          <div className="skeleton-list" aria-busy="true" aria-label="正在加载 ASN 目录">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div key={index} className="skeleton-row">
+                <KindIcon kind="asn" size="md" />
+                <div className="flex-1">
+                  <SkeletonText lineCount={2} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : totalRows === 0 ? (
+          <div className="empty-state">
+            <h3 className="cds--heading-02">没有符合条件的集合</h3>
+            <p className="cds--body-01 app-muted">
+              {tab === 'asn' && q
+                ? `没有找到编号包含 “${q}” 的 AS 集合，请检查编号是否正确，或尝试更短的输入。`
+                : '试试减少筛选条件、换一个关键词，或者直接重置筛选。'}
+            </p>
+            <Button kind="tertiary" renderIcon={Renew} onClick={resetFilters}>
+              重置筛选
+            </Button>
+          </div>
+        ) : (
+          <>
+            <ul className="result-list">
+              {tab === 'asn'
+                ? pagedAsn.map((row) => (
+                    <AsnRowItem key={row.id} row={row} onOpen={openCollection} />
+                  ))
+                : pagedCollections.map((collection) => (
+                    <CollectionRow key={collection.id} collection={collection} onOpen={openCollection} />
+                  ))}
+            </ul>
+            {totalRows > PAGE_SIZE && (
+              <>
+                <hr className="app-divider" />
+                <div className="browse-pagination">
+                  <span className="cds--helper-text app-muted">共 {formatNumber(totalRows)} 条</span>
+                  <Pagination
+                    page={safePage}
+                    pageSize={PAGE_SIZE}
+                    pageSizes={[PAGE_SIZE]}
+                    totalItems={totalRows}
+                    size="sm"
+                    backwardText="上一页"
+                    forwardText="下一页"
+                    itemsPerPageText="每页条目数"
+                    itemRangeText={(minItem, maxItem, total) => `第 ${minItem}–${maxItem} 条，共 ${total} 条`}
+                    pageRangeText={(current, total) => `第 ${current} / ${total} 页`}
+                    onChange={({ page: next }) => {
+                      updateParams({ page: next > 1 ? String(next) : undefined }, false);
+                      document.querySelector('.browse-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </Tile>
     </div>
   );
 }

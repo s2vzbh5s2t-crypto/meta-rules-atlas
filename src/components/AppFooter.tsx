@@ -1,10 +1,6 @@
 import type { ReactNode } from 'react';
-import { Col, Divider, Row, Space, Tag, Typography } from '@douyinfe/semi-ui';
-import {
-  IconClock,
-  IconExternalOpen,
-  IconGithubLogo,
-} from '@douyinfe/semi-icons';
+import { Column, Grid, Link, Tag } from '@carbon/react';
+import { Launch, LogoGithub, Time } from '@carbon/icons-react';
 import { useApp } from '../context/AppContext';
 import { formatDate } from '../lib/format';
 import { AppLink } from './AppLink';
@@ -12,10 +8,10 @@ import { LogoMark } from './Logo';
 
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Space vertical align="start" spacing={8} style={{ width: '100%' }}>
-      <Typography.Text strong>{title}</Typography.Text>
-      {children}
-    </Space>
+    <div className="footer-column">
+      <h2 className="cds--heading-01 footer-column-title">{title}</h2>
+      <ul className="footer-link-list">{children}</ul>
+    </div>
   );
 }
 
@@ -29,91 +25,89 @@ function ExternalLink({
   icon?: ReactNode;
 }) {
   return (
-    <Typography.Text
-      link={{ href, target: '_blank', rel: 'noreferrer noopener' }}
-      icon={icon}
-    >
+    <Link href={href} target="_blank" rel="noreferrer noopener" size="sm" renderIcon={icon ? undefined : Launch}>
+      {icon}
       {children}
-    </Typography.Text>
+    </Link>
   );
 }
 
 export function AppFooter() {
   const { meta } = useApp();
   return (
-    <div className="app-footer">
+    <footer className="app-footer">
       <div className="app-container">
-        <Row gutter={[32, 24]}>
-          <Col xs={24} lg={10}>
-            <Space vertical align="start" spacing={12} style={{ width: '100%' }}>
-              <Space align="center" spacing={8}>
+        <Grid fullWidth className="footer-grid">
+          <Column sm={4} md={8} lg={5}>
+            <div className="footer-brand">
+              <div className="inline-row">
                 <LogoMark size={32} />
-                <Typography.Text strong style={{ fontSize: 16 }}>
-                  Meta Rules Atlas
-                </Typography.Text>
-              </Space>
-              <Typography.Paragraph type="tertiary" style={{ maxWidth: 440 }}>
+                <span className="footer-brand-name">Meta Rules Atlas</span>
+              </div>
+              <p className="cds--body-01 app-muted footer-brand-copy">
                 一个用于浏览、筛选与验证{' '}
-                <ExternalLink href="https://github.com/MetaCubeX/meta-rules-dat">MetaCubeX/meta-rules-dat</ExternalLink>{' '}
-                规则集合的静态工具。数据来自上游 <Typography.Text code>meta</Typography.Text> 分支，所有包含验证均在浏览器本地完成。
-              </Typography.Paragraph>
-              <Space align="center" spacing={8} wrap>
-                <Tag color="blue" type="light" size="small" prefixIcon={<IconClock size="small" />}>
+                <Link href="https://github.com/MetaCubeX/meta-rules-dat" target="_blank" rel="noreferrer noopener" size="sm">
+                  MetaCubeX/meta-rules-dat
+                </Link>{' '}
+                规则集合的静态工具。数据来自上游 <code className="inline-code">meta</code> 分支，所有包含验证均在浏览器本地完成。
+              </p>
+              <div className="inline-row footer-snapshot">
+                <Tag type="blue" size="sm" renderIcon={Time}>
                   {meta ? `数据快照 ${formatDate(meta.generatedAt)}` : '数据加载中…'}
                 </Tag>
                 {meta && (
-                  <Typography.Text type="tertiary" size="small">
-                    上游 <Typography.Text code>{meta.commitShort}</Typography.Text>
-                  </Typography.Text>
+                  <span className="cds--helper-text app-muted">
+                    上游 <code className="inline-code">{meta.commitShort}</code>
+                  </span>
                 )}
-              </Space>
-            </Space>
-          </Col>
+              </div>
+            </div>
+          </Column>
 
-          <Col xs={12} sm={8} lg={4}>
+          <Column sm={2} md={2} lg={3}>
             <FooterColumn title="探索">
-              <AppLink to="/collections?tab=geosite">GeoSite 域名集合</AppLink>
-              <AppLink to="/collections?tab=geoip">GeoIP 网段集合</AppLink>
-              <AppLink to="/collections?tab=asn">ASN 自治系统集合</AppLink>
-              <AppLink to="/collections?tab=geosite&attr=ads">广告与追踪规则</AppLink>
+              <li><AppLink to="/collections?tab=geosite" size="small">GeoSite 域名集合</AppLink></li>
+              <li><AppLink to="/collections?tab=geoip" size="small">GeoIP 网段集合</AppLink></li>
+              <li><AppLink to="/collections?tab=asn" size="small">ASN 自治系统集合</AppLink></li>
+              <li><AppLink to="/collections?tab=geosite&attr=ads" size="small">广告与追踪规则</AppLink></li>
             </FooterColumn>
-          </Col>
+          </Column>
 
-          <Col xs={12} sm={8} lg={4}>
+          <Column sm={2} md={2} lg={3}>
             <FooterColumn title="工具">
-              <AppLink to="/check">包含验证</AppLink>
-              <AppLink to="/check?q=google.com">验证域名</AppLink>
-              <AppLink to="/check?q=8.8.8.8">验证 IP</AppLink>
-              <AppLink to="/check?q=AS13335">查询 ASN</AppLink>
+              <li><AppLink to="/check" size="small">包含验证</AppLink></li>
+              <li><AppLink to="/check?q=google.com" size="small">验证域名</AppLink></li>
+              <li><AppLink to="/check?q=8.8.8.8" size="small">验证 IP</AppLink></li>
+              <li><AppLink to="/check?q=AS13335" size="small">查询 ASN</AppLink></li>
             </FooterColumn>
-          </Col>
+          </Column>
 
-          <Col xs={24} sm={8} lg={6}>
+          <Column sm={4} md={4} lg={5}>
             <FooterColumn title="资源">
-              <ExternalLink href="https://github.com/MetaCubeX/meta-rules-dat" icon={<IconGithubLogo size="small" />}>
-                上游仓库 <IconExternalOpen size="small" style={{ marginLeft: 4 }} />
-              </ExternalLink>
-              <ExternalLink href="https://github.com/MetaCubeX/meta-rules-dat/tree/meta">
-                meta 分支规则集 <IconExternalOpen size="small" style={{ marginLeft: 4 }} />
-              </ExternalLink>
-              <ExternalLink href="https://wiki.metacubex.one/config/rule-providers/">
-                mihomo rule-providers 文档 <IconExternalOpen size="small" style={{ marginLeft: 4 }} />
-              </ExternalLink>
-              <AppLink to="/about">数据说明与匹配语义</AppLink>
+              <li>
+                <ExternalLink href="https://github.com/MetaCubeX/meta-rules-dat" icon={<LogoGithub size={16} />}>
+                  上游仓库
+                </ExternalLink>
+              </li>
+              <li>
+                <ExternalLink href="https://github.com/MetaCubeX/meta-rules-dat/tree/meta">meta 分支规则集</ExternalLink>
+              </li>
+              <li>
+                <ExternalLink href="https://wiki.metacubex.one/config/rule-providers/">
+                  mihomo rule-providers 文档
+                </ExternalLink>
+              </li>
+              <li><AppLink to="/about" size="small">数据说明与匹配语义</AppLink></li>
             </FooterColumn>
-          </Col>
-        </Row>
+          </Column>
+        </Grid>
 
-        <Divider style={{ margin: '24px 0 16px' }} />
-        <div className="row-between">
-          <Typography.Text type="tertiary" size="small">
-            Meta Rules Atlas · 非官方第三方工具
-          </Typography.Text>
-          <Typography.Text type="tertiary" size="small">
-            规则数据版权归 MetaCubeX 及上游贡献者所有，请以官方仓库为准。
-          </Typography.Text>
+        <hr className="footer-divider" />
+        <div className="row-between footer-bottom">
+          <span className="cds--helper-text app-muted">Meta Rules Atlas · 非官方第三方工具</span>
+          <span className="cds--helper-text app-muted">规则数据版权归 MetaCubeX 及上游贡献者所有，请以官方仓库为准。</span>
         </div>
       </div>
-    </div>
+    </footer>
   );
 }

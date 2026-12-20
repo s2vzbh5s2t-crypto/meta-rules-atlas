@@ -1,41 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Nav, SideSheet, Space, Tag, Tooltip, Typography } from '@douyinfe/semi-ui';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import {
-  IconApps,
-  IconBook,
-  IconClock,
-  IconGithubLogo,
-  IconLayers,
-  IconMenu,
-  IconSearch,
-} from '@douyinfe/semi-icons';
+  Button,
+  Header,
+  HeaderGlobalAction,
+  HeaderGlobalBar,
+  HeaderMenuButton,
+  HeaderMenuItem,
+  HeaderName,
+  HeaderNavigation,
+  SideNav,
+  SideNavDivider,
+  SideNavItems,
+  SideNavLink,
+  Tag,
+  Theme,
+  Tooltip,
+} from '@carbon/react';
+import {
+  Book,
+  Catalog,
+  Dashboard,
+  LogoGithub,
+  Search,
+  Time,
+} from '@carbon/icons-react';
 import { useApp } from '../context/AppContext';
 import { formatDate } from '../lib/format';
 import { LogoMark } from './Logo';
 
 const NAV_ITEMS = [
-  { to: '/', label: '总览', icon: IconApps },
-  { to: '/collections', label: '集合浏览', icon: IconLayers },
-  { to: '/check', label: '包含验证', icon: IconSearch },
-  { to: '/about', label: '使用指南', icon: IconBook },
+  { to: '/', label: '总览', icon: Dashboard },
+  { to: '/collections', label: '集合浏览', icon: Catalog },
+  { to: '/check', label: '包含验证', icon: Search },
+  { to: '/about', label: '使用指南', icon: Book },
 ];
 
 const GITHUB_URL = 'https://github.com/MetaCubeX/meta-rules-dat';
 
-function BrandLink() {
-  return (
-    <Link to="/" className="brand-link" aria-label="Meta Rules Atlas 首页">
-      <span className="brand-title">Meta Rules Atlas</span>
-      <span className="brand-sub">规则集合图鉴</span>
-    </Link>
-  );
-}
-
 export function AppHeader() {
   const { meta } = useApp();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -45,144 +50,105 @@ export function AppHeader() {
   const selectedKey =
     pathname === '/' ? '/' : NAV_ITEMS.find((item) => item.to !== '/' && pathname.startsWith(item.to))?.to ?? '/';
 
-  const items = NAV_ITEMS.map(({ to, label, icon: Icon }) => ({
-    itemKey: to,
-    text: label,
-    icon: <Icon />,
-  }));
-
-  const handleSelect = ({ itemKey }: { itemKey: string | number }) => {
-    navigate(String(itemKey));
-    setMenuOpen(false);
-  };
-
-  const githubButton = (
-    <Tooltip content="打开上游 GitHub 仓库" position="bottom">
-      <span style={{ display: 'inline-flex' }}>
-        <Button
-          theme="borderless"
-          type="tertiary"
-          icon={<IconGithubLogo />}
-          aria-label="打开上游 GitHub 仓库"
-          onClick={() => window.open(GITHUB_URL, '_blank', 'noopener,noreferrer')}
-        />
-      </span>
-    </Tooltip>
-  );
-
-  const snapshotTag = meta ? (
-    <Tooltip
-      content={`数据快照 ${formatDate(meta.generatedAt)} · 上游 ${meta.branch}@${meta.commitShort}`}
-      position="bottom"
-    >
-      <span style={{ display: 'inline-flex' }}>
-        <Tag color="blue" type="light" size="small" prefixIcon={<IconClock size="small" />}>
-          快照 {formatDate(meta.generatedAt)}
-        </Tag>
-      </span>
-    </Tooltip>
-  ) : null;
+  const openGithub = () => window.open(GITHUB_URL, '_blank', 'noopener,noreferrer');
 
   return (
-    <>
-      <div className="app-header-desktop" role="navigation" aria-label="主导航">
-        <div className="app-nav-container">
-          <Nav
-            mode="horizontal"
-            selectedKeys={[selectedKey]}
-            onSelect={handleSelect}
-            items={items}
-            header={{
-              logo: (
-                <Link to="/" aria-label="Meta Rules Atlas 首页">
-                  <LogoMark size={34} />
-                </Link>
-              ),
-              text: <BrandLink />,
-            }}
-            footer={
-              <Space align="center" spacing={8}>
-                {snapshotTag}
-                {githubButton}
-              </Space>
-            }
-          />
-        </div>
-      </div>
-
-      <div className="app-header-mobile" role="navigation" aria-label="主导航">
-        <Nav
-          mode="horizontal"
-          selectedKeys={[selectedKey]}
-          items={[]}
-          header={{
-            logo: (
-              <Link to="/" aria-label="Meta Rules Atlas 首页">
-                <LogoMark size={30} />
-              </Link>
-            ),
-            text: <BrandLink />,
-          }}
-          footer={
-            <Button
-              theme="borderless"
-              type="tertiary"
-              icon={<IconMenu />}
-              aria-label="打开导航菜单"
-              onClick={() => setMenuOpen(true)}
-            />
-          }
+    <Theme theme="g100" className="app-header-theme">
+      <Header className="app-header" aria-label="Meta Rules Atlas 主导航">
+        <HeaderMenuButton
+          aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
+          isCollapsible
+          isActive={menuOpen}
+          className="app-header__menu"
+          onClick={() => setMenuOpen((open) => !open)}
         />
-      </div>
 
-      <SideSheet
-        visible={menuOpen}
-        onCancel={() => setMenuOpen(false)}
-        placement="left"
-        width="min(320px, 86vw)"
-        footer={null}
-        closeOnEsc
-        title={
-          <Space align="center" spacing={8}>
-            <LogoMark size={28} />
-            <span>Meta Rules Atlas</span>
-          </Space>
-        }
-      >
-        <Space vertical align="start" spacing={16} style={{ width: '100%', paddingTop: 8 }}>
-          <Nav
-            mode="vertical"
-            selectedKeys={[selectedKey]}
-            onSelect={handleSelect}
-            items={items}
-            style={{ width: '100%', height: 'auto', borderRight: 'none' }}
-          />
+        <HeaderName as={RouterLink} to="/" prefix="" className="app-brand" aria-label="Meta Rules Atlas 首页">
+          <LogoMark size={30} />
+          <span className="brand-text">
+            <span className="brand-title">Meta Rules Atlas</span>
+            <span className="brand-sub">规则集合图鉴</span>
+          </span>
+        </HeaderName>
+
+        <HeaderNavigation aria-label="主导航" className="app-header__nav">
+          {NAV_ITEMS.map(({ to, label }) => (
+            <HeaderMenuItem
+              key={to}
+              as={RouterLink}
+              to={to}
+              isActive={selectedKey === to}
+            >
+              {label}
+            </HeaderMenuItem>
+          ))}
+        </HeaderNavigation>
+
+        <HeaderGlobalBar className="app-header__actions">
           {meta && (
-            <Space vertical align="start" spacing={8} style={{ width: '100%' }}>
-              <Typography.Text type="tertiary" size="small">
-                数据快照
-              </Typography.Text>
-              <Space align="center" spacing={8} wrap>
-                <Tag color="blue" type="light" size="small" prefixIcon={<IconClock size="small" />}>
+            <Tooltip
+              label={`数据快照 ${formatDate(meta.generatedAt)} · 上游 ${meta.branch}@${meta.commitShort}`}
+              align="bottom"
+            >
+              <span className="app-header__snapshot" tabIndex={0}>
+                <Tag type="blue" size="sm" renderIcon={Time}>
+                  快照 {formatDate(meta.generatedAt)}
+                </Tag>
+              </span>
+            </Tooltip>
+          )}
+          <HeaderGlobalAction
+            aria-label="打开上游 GitHub 仓库"
+            tooltipAlignment="end"
+            onClick={openGithub}
+          >
+            <LogoGithub size={20} />
+          </HeaderGlobalAction>
+        </HeaderGlobalBar>
+      </Header>
+
+      <SideNav
+        aria-label="移动端导航"
+        expanded={menuOpen}
+        isPersistent={false}
+        isChildOfHeader
+        onOverlayClick={() => setMenuOpen(false)}
+        className="app-sidenav"
+      >
+        <SideNavItems>
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <SideNavLink
+              key={to}
+              as={RouterLink}
+              to={to}
+              isActive={selectedKey === to}
+              renderIcon={Icon}
+              onClick={() => setMenuOpen(false)}
+            >
+              {label}
+            </SideNavLink>
+          ))}
+          <SideNavDivider />
+        </SideNavItems>
+        <div className="app-sidenav-extra">
+          {meta && (
+            <div className="app-sidenav-snapshot">
+              <span className="cds--label-01">数据快照</span>
+              <div className="inline-row app-sidenav-snapshot-row">
+                <Tag type="blue" size="sm" renderIcon={Time}>
                   {formatDate(meta.generatedAt)}
                 </Tag>
-                <Typography.Text type="tertiary" size="small" className="mono">
+                <span className="cds--helper-text mono app-muted">
                   {meta.branch}@{meta.commitShort}
-                </Typography.Text>
-              </Space>
-            </Space>
+                </span>
+              </div>
+            </div>
           )}
-          <Button
-            theme="light"
-            type="tertiary"
-            icon={<IconGithubLogo />}
-            block
-            onClick={() => window.open(GITHUB_URL, '_blank', 'noopener,noreferrer')}
-          >
+          <Button kind="tertiary" renderIcon={LogoGithub} className="app-sidenav-github" onClick={openGithub}>
             打开上游 GitHub 仓库
           </Button>
-        </Space>
-      </SideSheet>
-    </>
+        </div>
+      </SideNav>
+    </Theme>
   );
 }

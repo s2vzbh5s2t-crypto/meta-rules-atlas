@@ -1,35 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Avatar,
-  Banner,
   Button,
-  Card,
-  Col,
-  Empty,
-  Input,
-  List,
-  RadioGroup,
-  Row,
-  Space,
+  Checkbox,
+  Column,
+  ContentSwitcher,
+  Grid,
+  InlineLoading,
+  InlineNotification,
+  Search,
   Switch,
   Tag,
-  Typography,
-} from '@douyinfe/semi-ui';
+  Tile,
+} from '@carbon/react';
 import {
-  IconAlertCircle,
-  IconArrowRight,
-  IconBolt,
-  IconClock,
-  IconConnectionPoint1,
-  IconGlobe,
-  IconInfoCircle,
-  IconLoading,
-  IconMapPin,
-  IconRefresh,
-  IconSearch,
-  IconTickCircle,
-} from '@douyinfe/semi-icons';
+  ArrowRight,
+  CheckmarkFilled,
+  ConnectionSignal,
+  Flash,
+  Globe,
+  Information,
+  Location,
+  Renew,
+  Search as SearchIcon,
+  Time,
+  WarningFilled,
+} from '@carbon/icons-react';
 import { AttrChips } from '../components/AttrChips';
 import { CopyButton } from '../components/CopyButton';
 import { KindIcon } from '../components/KindIcon';
@@ -115,24 +111,16 @@ const PLACEHOLDER: Record<ForcedType, string> = {
 
 const KIND_ORDER: Record<CollectionKind, number> = { geosite: 0, geoip: 1, asn: 2 };
 
-const KIND_TAG_COLOR: Record<CollectionKind, 'blue' | 'teal' | 'violet'> = {
+const KIND_TAG_COLOR: Record<CollectionKind, 'blue' | 'teal' | 'purple'> = {
   geosite: 'blue',
   geoip: 'teal',
-  asn: 'violet',
+  asn: 'purple',
 };
 
-const TYPE_AVATAR_COLOR: Record<QueryType, 'blue' | 'teal' | 'violet'> = {
+const TYPE_TONE: Record<QueryType, 'blue' | 'teal' | 'purple'> = {
   domain: 'blue',
   ip: 'teal',
-  asn: 'violet',
-};
-
-const PROGRESS_ROW_STYLE = {
-  width: '100%',
-  padding: '10px 12px',
-  borderRadius: 'var(--semi-border-radius-small)',
-  backgroundColor: 'var(--semi-color-fill-0)',
-  boxSizing: 'border-box' as const,
+  asn: 'purple',
 };
 
 function parseForced(value: string | null): ForcedType {
@@ -198,28 +186,33 @@ function ProgressRow({
   stateType: 'primary' | 'success' | 'danger' | 'tertiary';
 }) {
   return (
-    <div className="inline-row" style={PROGRESS_ROW_STYLE}>
-      {icon}
+    <div className="progress-row">
+      <span className="progress-row-icon" aria-hidden="true">
+        {icon}
+      </span>
       <div className="flex-1">
-        <Typography.Text strong style={{ display: 'block' }}>
-          {label}
-        </Typography.Text>
-        <Typography.Text type="tertiary" size="small" className="mono">
-          {file}
-        </Typography.Text>
+        <span className="cds--heading-01 progress-row-label">{label}</span>
+        <span className="cds--helper-text app-muted mono progress-row-file">{file}</span>
       </div>
-      <Typography.Text type={stateType} size="small">
-        {stateText}
-      </Typography.Text>
+      <span className={`cds--helper-text progress-row-state progress-row-state--${stateType}`}>{stateText}</span>
     </div>
   );
 }
 
 function stateIcon(state: ProgressState | 'pending') {
-  if (state === 'done') return <IconTickCircle style={{ color: 'var(--semi-color-success)' }} />;
-  if (state === 'error') return <IconAlertCircle style={{ color: 'var(--semi-color-danger)' }} />;
-  if (state === 'start') return <IconLoading spin style={{ color: 'var(--semi-color-primary)' }} />;
-  return <IconClock style={{ color: 'var(--semi-color-text-3)' }} />;
+  if (state === 'done') return <CheckmarkFilled size={16} className="status-icon status-icon--success" />;
+  if (state === 'error') return <WarningFilled size={16} className="status-icon status-icon--danger" />;
+  if (state === 'start') {
+    return (
+      <InlineLoading
+        status="active"
+        iconDescription="加载中"
+        description=""
+        className="progress-inline-loading"
+      />
+    );
+  }
+  return <Time size={16} className="app-icon-muted" />;
 }
 
 function ProgressPanel({
@@ -232,20 +225,19 @@ function ProgressPanel({
   keys: ProgressKey[];
 }) {
   return (
-    <Card bordered aria-live="polite" style={{ width: '100%' }}>
-      <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-        <Space align="center" spacing={12}>
-          <IconLoading size="large" spin style={{ color: 'var(--semi-color-primary)' }} />
-          <Space vertical align="start" spacing={2}>
-            <Typography.Title heading={5} style={{ margin: 0 }}>
-              正在本地匹配索引
-            </Typography.Title>
-            <Typography.Text type="secondary">
-              目标 <Typography.Text code>{query.value}</Typography.Text> · 首次验证需要下载并构建索引，之后会缓存在浏览器内，速度会快很多。
-            </Typography.Text>
-          </Space>
-        </Space>
-        <Space vertical align="start" spacing={8} style={{ width: '100%' }}>
+    <Tile className="checker-panel" aria-live="polite">
+      <div className="checker-panel-stack">
+        <div className="inline-row checker-loading-head">
+          <InlineLoading status="active" iconDescription="加载中" description="" className="checker-spinner" />
+          <div className="flex-1">
+            <h3 className="cds--heading-03">正在本地匹配索引</h3>
+            <p className="cds--body-01 app-secondary">
+              目标 <code className="inline-code">{query.value}</code> ·
+              首次验证需要下载并构建索引，之后会缓存在浏览器内，速度会快很多。
+            </p>
+          </div>
+        </div>
+        <div className="progress-list">
           {keys.map((key) => {
             const item = progress[key];
             const state: ProgressState | 'pending' = item?.state ?? 'pending';
@@ -264,13 +256,21 @@ function ProgressPanel({
                         ? '加载并构建索引中…'
                         : '等待中'
                 }
-                stateType={state === 'done' ? 'success' : state === 'error' ? 'danger' : state === 'start' ? 'primary' : 'tertiary'}
+                stateType={
+                  state === 'done'
+                    ? 'success'
+                    : state === 'error'
+                      ? 'danger'
+                      : state === 'start'
+                        ? 'primary'
+                        : 'tertiary'
+                }
               />
             );
           })}
-        </Space>
-      </Space>
-    </Card>
+        </div>
+      </div>
+    </Tile>
   );
 }
 
@@ -529,27 +529,27 @@ export function CheckPage() {
   /* ------------------------------ Render ------------------------------- */
 
   const renderEmpty = () => (
-    <Space vertical align="start" spacing={24} style={{ width: '100%' }}>
-      <Row gutter={[16, 16]} style={{ width: '100%' }}>
+    <div className="checker-stack">
+      <div className="card-grid-3">
         {(
           [
             {
               type: 'domain',
-              icon: IconGlobe,
+              icon: Globe,
               title: '验证域名',
               desc: '检查域名是否被任一 GeoSite 集合收录，区分精确匹配与 +. 子域通配。',
               sample: 'google.com',
             },
             {
               type: 'ip',
-              icon: IconMapPin,
+              icon: Location,
               title: '验证 IP / CIDR',
               desc: '同时核对 GeoIP 与 ASN 集合，展示覆盖该地址或网段的具体 CIDR 规则。',
               sample: '8.8.8.8',
             },
             {
               type: 'asn',
-              icon: IconConnectionPoint1,
+              icon: ConnectionSignal,
               title: '查询 ASN 集合',
               desc: '确认某个自治系统是否拥有独立网段集合，并查看条目数量与接入方式。',
               sample: 'AS13335',
@@ -558,308 +558,260 @@ export function CheckPage() {
         ).map((card) => {
           const Icon = card.icon;
           return (
-            <Col key={card.type} xs={24} md={8}>
-              <Card bordered style={{ height: '100%' }} bodyStyle={{ height: '100%', boxSizing: 'border-box' }}>
-                <Space vertical align="start" spacing={10} style={{ width: '100%', height: '100%' }}>
-                  <Avatar shape="square" color={TYPE_AVATAR_COLOR[card.type]} size="default">
-                    <Icon />
-                  </Avatar>
-                  <Typography.Title heading={4} style={{ margin: 0 }}>
-                    {card.title}
-                  </Typography.Title>
-                  <Typography.Paragraph type="secondary" style={{ margin: 0, flex: 1 }}>
-                    {card.desc}
-                  </Typography.Paragraph>
-                  <Button
-                    theme="light"
-                    type="primary"
-                    size="small"
-                    icon={<IconArrowRight />}
-                    iconPosition="right"
-                    className="mono"
-                    onClick={() => chooseExample(card.sample)}
-                  >
-                    试试 {card.sample}
-                  </Button>
-                </Space>
-              </Card>
-            </Col>
+            <Tile key={card.type} className="checker-feature-card">
+              <span className={`checker-badge checker-badge--${TYPE_TONE[card.type]}`} aria-hidden="true">
+                <Icon size={20} />
+              </span>
+              <h3 className="cds--heading-02">{card.title}</h3>
+              <p className="cds--body-01 app-secondary checker-feature-desc">{card.desc}</p>
+              <Button
+                kind="tertiary"
+                size="sm"
+                renderIcon={ArrowRight}
+                className="mono"
+                onClick={() => chooseExample(card.sample)}
+              >
+                试试 {card.sample}
+              </Button>
+            </Tile>
           );
         })}
-      </Row>
+      </div>
 
-      <Card bordered style={{ width: '100%' }}>
-        <Row gutter={[24, 16]}>
+      <Tile className="checker-panel">
+        <div className="checker-notes-grid">
           {[
             {
               n: '01',
               title: '输入自动归一化',
               desc: '可以直接粘贴完整网址、带端口的主机名、CIDR 或 AS 号，系统会自动提取主机名或网段后再匹配。',
-              color: 'blue' as const,
+              tone: 'blue' as const,
             },
             {
               n: '02',
               title: '索引按需加载',
               desc: '域名索引约 4 MB、IPv4 / IPv6 网段索引按协议分别加载，全部在浏览器 Web Worker 中构建，不会上传任何查询内容。',
-              color: 'teal' as const,
+              tone: 'teal' as const,
             },
             {
               n: '03',
               title: '结果可追溯',
               desc: '每条命中都会给出集合名称、命中的具体规则以及集合详情入口，可直接查看源列表与 mihomo 配置。',
-              color: 'violet' as const,
+              tone: 'purple' as const,
             },
           ].map((note) => (
-            <Col key={note.n} xs={24} md={8}>
-              <Space align="start" spacing={10}>
-                <Avatar shape="circle" color={note.color} size="small">
-                  {note.n}
-                </Avatar>
-                <Space vertical align="start" spacing={2} style={{ flex: 1, minWidth: 0 }}>
-                  <Typography.Text strong>{note.title}</Typography.Text>
-                  <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-                    {note.desc}
-                  </Typography.Paragraph>
-                </Space>
-              </Space>
-            </Col>
+            <div key={note.n} className="checker-note">
+              <span className={`checker-note-num checker-note-num--${note.tone}`} aria-hidden="true">{note.n}</span>
+              <div className="flex-1">
+                <span className="cds--heading-01 checker-note-title">{note.title}</span>
+                <p className="cds--helper-text app-secondary checker-note-desc">{note.desc}</p>
+              </div>
+            </div>
           ))}
-        </Row>
-      </Card>
+        </div>
+      </Tile>
 
       {history.length > 0 && (
-        <Space wrap align="center" spacing={8}>
-          <Space align="center" spacing={4}>
-            <IconClock size="small" style={{ color: 'var(--semi-color-text-2)' }} />
-            <Typography.Text type="tertiary" size="small">
-              最近验证
-            </Typography.Text>
-          </Space>
+        <div className="inline-row checker-history">
+          <span className="inline-row checker-history-label">
+            <Time size={16} className="app-icon-muted" aria-hidden="true" />
+            <span className="cds--helper-text app-muted">最近验证</span>
+          </span>
           {history.map((item) => (
             <Button
               key={`${item.type}:${item.q}`}
-              theme="light"
-              type="tertiary"
-              size="small"
+              kind="tertiary"
+              size="sm"
               onClick={() => chooseExample(item.q)}
             >
               <span className="mono">{item.q}</span>
-              <Typography.Text type="tertiary" size="small" style={{ marginLeft: 6 }}>
+              <span className="cds--helper-text app-muted checker-history-type">
                 {item.type === 'domain' ? '域名' : item.type === 'ip' ? 'IP' : 'ASN'}
-              </Typography.Text>
+              </span>
             </Button>
           ))}
-        </Space>
+        </div>
       )}
-    </Space>
+    </div>
   );
 
   const renderInvalid = (message: string) => (
-    <Card bordered>
-      <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-        <Banner
-          type="danger"
-          fullMode={false}
-          bordered
-          closeIcon={null}
+    <Tile className="checker-panel">
+      <div className="checker-panel-stack">
+        <InlineNotification
+          kind="error"
           title="无法识别这个输入"
-          description={message}
-          style={{ width: '100%', boxSizing: 'border-box' }}
+          subtitle={message}
+          lowContrast
+          hideCloseButton
+          className="checker-notification"
         />
-        <Space wrap align="center" spacing={8}>
-          <Typography.Text type="secondary" size="small">
-            可以试试：
-          </Typography.Text>
+        <div className="inline-row checker-sample-row">
+          <span className="cds--helper-text app-muted">可以试试：</span>
           {['google.com', '8.8.8.8', '2001:4860:4860::8888', '1.1.1.0/24', 'AS13335'].map((sample) => (
             <Button
               key={sample}
-              theme="light"
-              type="tertiary"
-              size="small"
+              kind="tertiary"
+              size="sm"
               className="mono"
               onClick={() => chooseExample(sample)}
             >
               {sample}
             </Button>
           ))}
-        </Space>
-      </Space>
-    </Card>
+        </div>
+      </div>
+    </Tile>
   );
 
   const renderAsn = () => {
     if (!query || query.type !== 'asn') return null;
     if (!asnCatalog && !asnError) {
       return (
-        <Card bordered aria-live="polite" style={{ width: '100%' }}>
-          <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-            <Space align="center" spacing={12}>
-              <IconLoading size="large" spin style={{ color: 'var(--semi-color-primary)' }} />
-              <Space vertical align="start" spacing={2}>
-                <Typography.Title heading={5} style={{ margin: 0 }}>
-                  正在加载 ASN 目录
-                </Typography.Title>
-                <Typography.Text type="secondary">
-                  目标 <Typography.Text code>{query.value}</Typography.Text> · ASN 目录包含 8 万余个集合，首次查询时需要下载约 1.2 MB 的压缩索引，之后会缓存在内存中。
-                </Typography.Text>
-              </Space>
-            </Space>
+        <Tile className="checker-panel" aria-live="polite">
+          <div className="checker-panel-stack">
+            <div className="inline-row checker-loading-head">
+              <InlineLoading status="active" iconDescription="加载中" description="" className="checker-spinner" />
+              <div className="flex-1">
+                <h3 className="cds--heading-03">正在加载 ASN 目录</h3>
+                <p className="cds--body-01 app-secondary">
+                  目标 <code className="inline-code">{query.value}</code> · ASN
+                  目录包含 8 万余个集合，首次查询时需要下载约 1.2 MB 的压缩索引，之后会缓存在内存中。
+                </p>
+              </div>
+            </div>
             <ProgressRow
-              icon={<IconLoading spin style={{ color: 'var(--semi-color-primary)' }} />}
+              icon={<InlineLoading status="active" iconDescription="加载中" description="" className="progress-inline-loading" />}
               label="ASN 集合目录"
               file="asn.json"
               stateText="下载中…"
               stateType="primary"
             />
-          </Space>
-        </Card>
+          </div>
+        </Tile>
       );
     }
     if (!asnCatalog && asnError) {
       return (
-        <Banner
-          type="danger"
-          fullMode={false}
-          bordered
-          closeIcon={null}
-          title="ASN 目录加载失败"
-          description={asnError}
-          style={{ width: '100%', boxSizing: 'border-box' }}
-        >
-          <Button
-            theme="solid"
-            type="primary"
-            icon={<IconRefresh />}
-            onClick={() => void loadAsn().catch(() => undefined)}
-            style={{ marginTop: 12 }}
-          >
-            重新加载
-          </Button>
-        </Banner>
+        <Tile className="checker-panel">
+          <div className="checker-panel-stack">
+            <InlineNotification
+              kind="error"
+              title="ASN 目录加载失败"
+              subtitle={asnError}
+              lowContrast
+              hideCloseButton
+              className="checker-notification"
+            />
+            <div>
+              <Button kind="primary" renderIcon={Renew} onClick={() => void loadAsn().catch(() => undefined)}>
+                重新加载
+              </Button>
+            </div>
+          </div>
+        </Tile>
       );
     }
     if (asnRow) {
       const topIndex = meta.topAsn.findIndex((item) => item.num === asnRow.num);
       return (
-        <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-          <Card bordered style={{ width: '100%' }}>
-            <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
-              <Space align="start" spacing={12}>
-                <Avatar shape="circle" color="green" size="default">
-                  <IconTickCircle />
-                </Avatar>
-                <Space vertical align="start" spacing={4}>
-                  <Typography.Text type="tertiary" size="small" strong>
-                    ASN 查询结果
-                  </Typography.Text>
-                  <Typography.Title heading={3} style={{ margin: 0 }}>
+        <div className="checker-stack">
+          <Tile className="checker-panel">
+            <div className="row-between checker-result-head">
+              <div className="inline-row checker-result-heading">
+                <span className="checker-badge checker-badge--green" aria-hidden="true">
+                  <CheckmarkFilled size={20} />
+                </span>
+                <div>
+                  <span className="cds--label-01 app-muted checker-result-eyebrow">ASN 查询结果</span>
+                  <h3 className="cds--heading-03 checker-result-title">
                     <span className="mono">{asnRow.name}</span> 拥有独立的网段集合
-                  </Typography.Title>
-                  <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-                    在 ASN 目录中找到该自治系统，共收录 <Typography.Text strong>{formatNumber(asnRow.count)}</Typography.Text>{' '}
-                    条 CIDR 网段
+                  </h3>
+                  <p className="cds--body-01 app-secondary checker-result-desc">
+                    在 ASN 目录中找到该自治系统，共收录 <strong>{formatNumber(asnRow.count)}</strong> 条 CIDR 网段
                     {topIndex >= 0 && (
                       <>
                         {' '}
                         ·{' '}
-                        <Tag color="orange" type="light" size="small" prefixIcon={<IconBolt size="small" />}>
+                        <Tag type="magenta" size="sm" renderIcon={Flash}>
                           条目数排名第 {topIndex + 1}
                         </Tag>
                       </>
                     )}
-                  </Typography.Paragraph>
-                </Space>
-              </Space>
-              <Button
-                theme="solid"
-                type="primary"
-                icon={<IconArrowRight />}
-                iconPosition="right"
-                onClick={() => openCollection(asnRow.id)}
-              >
+                  </p>
+                </div>
+              </div>
+              <Button kind="primary" renderIcon={ArrowRight} onClick={() => openCollection(asnRow.id)}>
                 查看集合详情
               </Button>
             </div>
-          </Card>
+          </Tile>
 
-          <Row gutter={[12, 12]} style={{ width: '100%' }}>
+          <div className="card-grid-4">
             {[
               { label: 'CIDR 条目', value: formatNumber(asnRow.count), sub: 'IPv4 + IPv6 网段' },
               { label: 'LIST 体积', value: formatBytes(asnRow.listSize), sub: `asn/${asnRow.name}.list` },
               { label: 'MRS 体积', value: formatBytes(asnRow.mrsSize), sub: `asn/${asnRow.name}.mrs` },
               { label: 'AS 编号', value: `#${asnRow.num}`, sub: '自治系统' },
             ].map((item) => (
-              <Col key={item.label} xs={12} md={6}>
-                <Card bordered style={{ height: '100%' }}>
-                  <Space vertical align="start" spacing={2}>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.label}
-                    </Typography.Text>
-                    <Typography.Title heading={4} style={{ margin: 0 }}>
-                      {item.value}
-                    </Typography.Title>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.sub}
-                    </Typography.Text>
-                  </Space>
-                </Card>
-              </Col>
+              <Tile key={item.label} className="metric-tile">
+                <span className="cds--label-01 app-muted">{item.label}</span>
+                <strong className="cds--heading-04 metric-tile-value">{item.value}</strong>
+                <span className="cds--helper-text app-muted">{item.sub}</span>
+              </Tile>
             ))}
-          </Row>
+          </div>
 
-          <Banner
-            type="info"
-            fullMode={false}
-            bordered
-            closeIcon={null}
-            style={{ width: '100%', boxSizing: 'border-box' }}
-            description={
-              <>
-                想确认某个 IP 是否属于 <Typography.Text code>{asnRow.name}</Typography.Text>？在「IP / CIDR」模式下验证该 IP，结果中会列出覆盖它的 ASN 集合与具体网段。
-              </>
-            }
-          />
-        </Space>
+          <InlineNotification
+            kind="info"
+            lowContrast
+            hideCloseButton
+            className="checker-notification"
+          >
+            <span className="cds--helper-text">
+              想确认某个 IP 是否属于 <code className="inline-code">{asnRow.name}</code>？在「IP /
+              CIDR」模式下验证该 IP，结果中会列出覆盖它的 ASN 集合与具体网段。
+            </span>
+          </InlineNotification>
+        </div>
       );
     }
     return (
-      <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-        <Card bordered style={{ width: '100%' }}>
-          <Space align="start" spacing={12}>
-            <Avatar shape="circle" color="grey" size="default">
-              <IconSearch />
-            </Avatar>
-            <Space vertical align="start" spacing={4}>
-              <Typography.Text type="tertiary" size="small" strong>
-                ASN 查询结果
-              </Typography.Text>
-              <Typography.Title heading={3} style={{ margin: 0 }}>
+      <div className="checker-stack">
+        <Tile className="checker-panel">
+          <div className="inline-row checker-result-heading">
+            <span className="checker-badge checker-badge--gray" aria-hidden="true">
+              <SearchIcon size={20} />
+            </span>
+            <div>
+              <span className="cds--label-01 app-muted checker-result-eyebrow">ASN 查询结果</span>
+              <h3 className="cds--heading-03 checker-result-title">
                 ASN 目录中没有 <span className="mono">{query.value}</span>
-              </Typography.Title>
-              <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-                当前快照的 {formatNumber(meta.counts.asn)} 个 ASN 集合均未匹配该编号。可能是编号输入有误，或该自治系统暂无网段数据。
-              </Typography.Paragraph>
-            </Space>
-          </Space>
-        </Card>
+              </h3>
+              <p className="cds--body-01 app-secondary checker-result-desc">
+                当前快照的 {formatNumber(meta.counts.asn)} 个 ASN
+                集合均未匹配该编号。可能是编号输入有误，或该自治系统暂无网段数据。
+              </p>
+            </div>
+          </div>
+        </Tile>
         {nearest.length > 0 && (
-          <Space wrap align="center" spacing={8}>
-            <Typography.Text type="secondary">编号最接近的已有集合：</Typography.Text>
+          <div className="inline-row checker-sample-row">
+            <span className="cds--body-01 app-secondary">编号最接近的已有集合：</span>
             {nearest.map((num) => (
               <Button
                 key={num}
-                theme="light"
-                type="primary"
-                size="small"
+                kind="tertiary"
+                size="sm"
                 className="mono"
                 onClick={() => chooseExample(`AS${num}`)}
               >
                 AS{num}
               </Button>
             ))}
-          </Space>
+          </div>
         )}
-      </Space>
+      </div>
     );
   };
 
@@ -887,25 +839,23 @@ export function CheckPage() {
     }
     if (activeRun.status === 'error') {
       return (
-        <Banner
-          type="danger"
-          fullMode={false}
-          bordered
-          closeIcon={null}
-          title="索引加载或匹配失败"
-          description={activeRun.message}
-          style={{ width: '100%', boxSizing: 'border-box' }}
-        >
-          <Button
-            theme="outline"
-            type="tertiary"
-            icon={<IconRefresh />}
-            onClick={() => setNonce((n) => n + 1)}
-            style={{ marginTop: 12 }}
-          >
-            重试
-          </Button>
-        </Banner>
+        <Tile className="checker-panel">
+          <div className="checker-panel-stack">
+            <InlineNotification
+              kind="error"
+              title="索引加载或匹配失败"
+              subtitle={activeRun.message}
+              lowContrast
+              hideCloseButton
+              className="checker-notification"
+            />
+            <div>
+              <Button kind="tertiary" renderIcon={Renew} onClick={() => setNonce((n) => n + 1)}>
+                重试
+              </Button>
+            </div>
+          </div>
+        </Tile>
       );
     }
 
@@ -926,29 +876,30 @@ export function CheckPage() {
             { key: 'asn' as const, label: 'ASN', count: kindCounts.asn },
           ]),
     ];
+    const hitKindIndex = Math.max(
+      0,
+      kindChips.findIndex((chip) => chip.key === hitKind),
+    );
 
     return (
-      <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-        <Card bordered style={{ width: '100%' }}>
-          <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
-            <Space align="start" spacing={12}>
-              <Avatar shape="circle" color={total > 0 ? 'green' : 'grey'} size="default">
-                {total > 0 ? <IconTickCircle /> : <IconSearch />}
-              </Avatar>
-              <Space vertical align="start" spacing={4}>
-                <Typography.Text type="tertiary" size="small" strong>
+      <div className="checker-stack">
+        <Tile className="checker-panel">
+          <div className="row-between checker-result-head">
+            <div className="inline-row checker-result-heading">
+              <span className={`checker-badge ${total > 0 ? 'checker-badge--green' : 'checker-badge--gray'}`} aria-hidden="true">
+                {total > 0 ? <CheckmarkFilled size={20} /> : <SearchIcon size={20} />}
+              </span>
+              <div>
+                <span className="cds--label-01 app-muted checker-result-eyebrow">
                   {isDomain
                     ? 'GeoSite 域名匹配'
                     : `GeoIP / ASN · IPv${activeRun.query.type === 'ip' ? activeRun.query.version : ''} 网段匹配`}
-                </Typography.Text>
-                <Typography.Title heading={3} style={{ margin: 0 }}>
+                </span>
+                <h3 className="cds--heading-03 checker-result-title">
                   {total > 0 ? (
                     <>
                       <span className="mono">{queryLabel}</span> 命中{' '}
-                      <Typography.Text type="success" strong>
-                        {formatNumber(total)}
-                      </Typography.Text>{' '}
-                      个集合
+                      <span className="checker-success-count">{formatNumber(total)}</span> 个集合
                     </>
                   ) : (
                     <>
@@ -956,11 +907,12 @@ export function CheckPage() {
                       <span className="mono">{queryLabel}</span>
                     </>
                   )}
-                </Typography.Title>
-                <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+                </h3>
+                <p className="cds--body-01 app-secondary checker-result-desc">
                   {isDomain ? (
                     <>
-                      按 mihomo 域名规则语义匹配：普通域名行精确匹配，<Typography.Text code>+.</Typography.Text> 行匹配自身及所有子域。
+                      按 mihomo 域名规则语义匹配：普通域名行精确匹配，<code className="inline-code">+.</code>{' '}
+                      行匹配自身及所有子域。
                     </>
                   ) : (
                     <>
@@ -968,116 +920,117 @@ export function CheckPage() {
                       {asnSkipped && <> · 本次未检查 ASN 集合</>}
                     </>
                   )}
-                </Typography.Paragraph>
-              </Space>
-            </Space>
-            <Space spacing={8} wrap>
+                </p>
+              </div>
+            </div>
+            <div className="inline-row checker-result-actions">
               {total > 0 && (
                 <CopyButton text={copyText} label="复制命中清单" message={`已复制 ${total} 条命中记录`} />
               )}
-              <Button theme="outline" type="tertiary" icon={<IconRefresh />} onClick={() => setNonce((n) => n + 1)}>
+              <Button kind="tertiary" renderIcon={Renew} onClick={() => setNonce((n) => n + 1)}>
                 重新验证
               </Button>
-            </Space>
+            </div>
           </div>
-        </Card>
+        </Tile>
 
         {total === 0 ? (
-          <Card bordered style={{ width: '100%' }}>
-            <div style={{ width: '100%', padding: '16px 0' }}>
-              <Empty
-                title="没有集合收录这个目标"
-                description={
-                  isDomain
-                    ? `当前快照中的 ${formatNumber(meta.counts.geosite)} 个 GeoSite 集合没有精确匹配或通配覆盖该域名。可以尝试去掉子域（验证主域名），或确认是否选错了输入类型。`
-                    : '当前快照中的 GeoIP 集合没有覆盖该地址或网段的 CIDR 规则；私有地址仅在 private 等特殊集合中出现。'
-                }
-              >
-                <Space spacing={8} wrap style={{ justifyContent: 'center' }}>
-                  {isDomain ? (
-                    <>
-                      {queryLabel.split('.').length > 2 && (
-                        <Button
-                          size="small"
-                          theme="outline"
-                          type="tertiary"
-                          onClick={() => {
-                            const parent = queryLabel.split('.').slice(1).join('.');
-                            setInputValue(parent);
-                            applyQuery(parent, forced, { push: true });
-                          }}
-                        >
-                          验证上级域名 {queryLabel.split('.').slice(1).join('.')}
-                        </Button>
-                      )}
-                      <Button size="small" theme="outline" type="tertiary" onClick={() => handleTypeChange('domain')}>
-                        切换输入类型
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button size="small" theme="outline" type="tertiary" onClick={() => setNonce((n) => n + 1)}>
-                        重新验证
-                      </Button>
+          <Tile className="checker-panel">
+            <div className="empty-state">
+              <h3 className="cds--heading-02">没有集合收录这个目标</h3>
+              <p className="cds--body-01 app-muted empty-state-copy">
+                {isDomain
+                  ? `当前快照中的 ${formatNumber(meta.counts.geosite)} 个 GeoSite 集合没有精确匹配或通配覆盖该域名。可以尝试去掉子域（验证主域名），或确认是否选错了输入类型。`
+                  : '当前快照中的 GeoIP 集合没有覆盖该地址或网段的 CIDR 规则；私有地址仅在 private 等特殊集合中出现。'}
+              </p>
+              <div className="inline-row empty-state-actions">
+                {isDomain ? (
+                  <>
+                    {queryLabel.split('.').length > 2 && (
                       <Button
-                        size="small"
-                        theme="outline"
-                        type="tertiary"
-                        onClick={() => applyQuery('11.0.0.1', 'auto', { push: true })}
+                        size="sm"
+                        kind="tertiary"
+                        onClick={() => {
+                          const parent = queryLabel.split('.').slice(1).join('.');
+                          setInputValue(parent);
+                          applyQuery(parent, forced, { push: true });
+                        }}
                       >
-                        试试示例 IP
+                        验证上级域名 {queryLabel.split('.').slice(1).join('.')}
                       </Button>
-                    </>
-                  )}
-                </Space>
-              </Empty>
+                    )}
+                    <Button size="sm" kind="tertiary" onClick={() => handleTypeChange('domain')}>
+                      切换输入类型
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button size="sm" kind="tertiary" onClick={() => setNonce((n) => n + 1)}>
+                      重新验证
+                    </Button>
+                    <Button
+                      size="sm"
+                      kind="tertiary"
+                      onClick={() => applyQuery('11.0.0.1', 'auto', { push: true })}
+                    >
+                      试试示例 IP
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
-          </Card>
+          </Tile>
         ) : (
-          <Card bordered style={{ width: '100%' }}>
-            <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-              <div className="row-between" style={{ width: '100%' }}>
-                <RadioGroup
-                  type="button"
-                  buttonSize="small"
-                  aria-label="命中类型"
-                  value={hitKind}
-                  onChange={(event) => {
-                    setHitKind(event.target.value as 'all' | CollectionKind);
+          <Tile className="checker-panel">
+            <div className="checker-panel-stack">
+              <div className="row-between checker-hits-toolbar">
+                <ContentSwitcher
+                  size="sm"
+                  selectedIndex={hitKindIndex}
+                  onChange={({ index }) => {
+                    const chip = kindChips[index ?? 0];
+                    setHitKind(chip.key);
                     setVisibleCount(HIT_PAGE);
                   }}
-                  options={kindChips.map((chip) => ({
-                    value: chip.key,
-                    label: (
+                  aria-label="命中类型"
+                >
+                  {kindChips.map((chip) => (
+                    <Switch key={chip.key} name={chip.key}>
                       <span>
                         {chip.label}{' '}
-                        <span style={{ opacity: 0.65 }}>{formatNumber(chip.count)}</span>
+                        <span className="hit-tab-count">{formatNumber(chip.count)}</span>
                       </span>
-                    ),
-                  }))}
-                />
+                    </Switch>
+                  ))}
+                </ContentSwitcher>
                 <div className="hits-search">
-                  <Input
+                  <Search
+                    id="hits-filter"
+                    size="md"
+                    labelText="在命中结果中筛选集合名或规则"
+                    placeholder="在命中结果中筛选集合名或规则"
                     value={hitQuery}
-                    onChange={(value) => {
-                      setHitQuery(value);
+                    onChange={(event) => {
+                      setHitQuery(event.target.value);
                       setVisibleCount(HIT_PAGE);
                     }}
-                    showClear
-                    prefix={<IconSearch />}
-                    placeholder="在命中结果中筛选集合名或规则"
-                    aria-label="筛选命中结果"
+                    onClear={() => {
+                      setHitQuery('');
+                      setVisibleCount(HIT_PAGE);
+                    }}
+                    closeButtonLabelText="清空结果内搜索"
                   />
                 </div>
               </div>
 
               {filteredHits.length === 0 ? (
-                <div style={{ width: '100%', padding: '16px 0' }}>
-                  <Empty title="没有满足筛选条件的命中" description="试试清空结果内搜索或切换命中类型。">
+                <div className="empty-state">
+                  <h3 className="cds--heading-02">没有满足筛选条件的命中</h3>
+                  <p className="cds--body-01 app-muted empty-state-copy">试试清空结果内搜索或切换命中类型。</p>
+                  <div className="inline-row empty-state-actions">
                     <Button
-                      size="small"
-                      theme="outline"
-                      type="tertiary"
+                      size="sm"
+                      kind="tertiary"
                       onClick={() => {
                         setHitQuery('');
                         setHitKind('all');
@@ -1085,261 +1038,213 @@ export function CheckPage() {
                     >
                       清空筛选
                     </Button>
-                  </Empty>
+                  </div>
                 </div>
               ) : (
                 <>
-                  <List
-                    split={false}
-                    style={{ width: '100%' }}
-                    dataSource={filteredHits.slice(0, visibleCount)}
-                    renderItem={(hit) => (
-                      <List.Item
-                        key={hit.key}
-                        className="row-clickable"
-                        style={{ padding: '12px 8px', borderRadius: 'var(--semi-border-radius-small)' }}
-                        onClick={() => openCollection(hit.collectionId)}
-                        header={<KindIcon kind={hit.kind} size="md" />}
-                        main={
-                          <Space vertical align="start" spacing={4} style={{ width: '100%', minWidth: 0 }}>
-                            <Space align="center" spacing={8} wrap>
-                              <Button
-                                theme="borderless"
-                                type="primary"
-                                size="small"
-                                className="mono"
-                                style={{ padding: 0, height: 'auto' }}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  openCollection(hit.collectionId);
-                                }}
-                              >
-                                {hit.name}
-                              </Button>
+                  <ul className="hit-list">
+                    {filteredHits.slice(0, visibleCount).map((hit) => (
+                      <li key={hit.key}>
+                        <button
+                          type="button"
+                          className="hit-row row-clickable"
+                          aria-label={`查看集合 ${hit.name} 的详情`}
+                          onClick={() => openCollection(hit.collectionId)}
+                        >
+                          <KindIcon kind={hit.kind} size="md" />
+                          <span className="flex-1 hit-main">
+                            <span className="hit-title-line">
+                              <span className="mono hit-name">{hit.name}</span>
                               {hit.variant === 'lite' && (
-                                <Tag color="orange" type="light" size="small">
+                                <Tag type="magenta" size="sm">
                                   LITE
                                 </Tag>
                               )}
                               {hit.title && hit.title.toLowerCase() !== hit.name.toLowerCase() && (
-                                <Typography.Text type="secondary" size="small">
-                                  {hit.title}
-                                </Typography.Text>
+                                <span className="cds--helper-text app-secondary">{hit.title}</span>
                               )}
                               <AttrChips attrs={hit.attrs} size="sm" />
-                            </Space>
-                            <Space align="center" spacing={8} wrap>
-                              <Typography.Text type="tertiary" size="small">
-                                命中规则
-                              </Typography.Text>
-                              <Typography.Text code className="mono">
-                                {hit.rule}
-                              </Typography.Text>
-                              <Typography.Text type="tertiary" size="small">
-                                {hit.detail}
-                              </Typography.Text>
-                            </Space>
-                          </Space>
-                        }
-                        extra={
-                          <Space align="center" spacing={8}>
-                            <Tag color={KIND_TAG_COLOR[hit.kind]} type="light" size="small">
+                            </span>
+                            <span className="hit-rule-line">
+                              <span className="cds--helper-text app-muted">命中规则</span>
+                              <code className="inline-code mono">{hit.rule}</code>
+                              <span className="cds--helper-text app-muted">{hit.detail}</span>
+                            </span>
+                          </span>
+                          <span className="inline-row hit-right">
+                            <Tag type={KIND_TAG_COLOR[hit.kind]} size="sm">
                               {hit.kind === 'geosite' && hit.matchType === 'exact'
                                 ? '精确'
                                 : hit.kind === 'geosite'
                                   ? '通配'
                                   : KIND_META[hit.kind].label}
                             </Tag>
-                            <IconArrowRight style={{ color: 'var(--semi-color-text-3)' }} />
-                          </Space>
-                        }
-                      />
-                    )}
-                  />
+                            <ArrowRight size={16} className="app-icon-muted" aria-hidden="true" />
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                   {filteredHits.length > visibleCount && (
-                    <div className="row-between" style={{ width: '100%' }}>
+                    <div className="row-between checker-more">
                       <Button
-                        theme="outline"
-                        type="tertiary"
+                        kind="tertiary"
                         onClick={() => setVisibleCount((n) => n + HIT_PAGE)}
                       >
                         显示更多（剩余 {formatNumber(filteredHits.length - visibleCount)} 条）
                       </Button>
-                      <Typography.Text type="tertiary" size="small">
+                      <span className="cds--helper-text app-muted">
                         已显示 {formatNumber(Math.min(visibleCount, filteredHits.length))} / {formatNumber(filteredHits.length)} 条
-                      </Typography.Text>
+                      </span>
                     </div>
                   )}
                 </>
               )}
-            </Space>
-          </Card>
+            </div>
+          </Tile>
         )}
-      </Space>
+      </div>
     );
   };
 
   const effectiveType: ForcedType = forced;
   const activeDetectedType: QueryType | null = query?.type ?? null;
   const showAsnSwitch = activeDetectedType === 'ip' || (forced === 'ip' && Boolean(inputValue.trim()));
+  const typeIndex = Math.max(
+    0,
+    TYPE_OPTIONS.findIndex((item) => item.value === effectiveType),
+  );
 
   return (
     <div className="page">
-      <Row gutter={[24, 16]} align="bottom" justify="space-between">
-        <Col xs={24} lg={14}>
-          <Space vertical align="start" spacing={8}>
-            <Typography.Text type="tertiary" size="small" strong>
-              VERIFIER
-            </Typography.Text>
-            <Typography.Title heading={1} style={{ margin: 0 }}>
-              包含验证
-            </Typography.Title>
-            <Typography.Paragraph type="secondary" style={{ margin: 0, maxWidth: 680 }}>
-              输入域名、IP / CIDR 或 AS 号，在全部 {formatNumber(meta.counts.collections)} 个集合中核对是否被收录，并定位到具体命中的规则行。
-            </Typography.Paragraph>
-          </Space>
-        </Col>
-        <Col xs={24} lg={10}>
-          <Card bordered bodyStyle={{ padding: '12px 16px' }}>
-            <Row>
-              {(
-                [
-                  { label: 'GeoSite 域名条目', value: meta.entries.geosite },
-                  { label: 'GeoIP 网段条目', value: meta.entries.geoip },
-                  { label: 'ASN 网段条目', value: meta.entries.asn },
-                ] as const
-              ).map((item) => (
-                <Col key={item.label} span={8}>
-                  <Space vertical align="center" spacing={0} style={{ width: '100%' }}>
-                    <Typography.Title heading={4} style={{ margin: 0 }}>
-                      {formatNumber(item.value)}
-                    </Typography.Title>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.label}
-                    </Typography.Text>
-                  </Space>
-                </Col>
-              ))}
-            </Row>
-          </Card>
-        </Col>
-      </Row>
+      <Grid condensed className="page-head-grid">
+        <Column sm={4} md={5} lg={10}>
+          <div className="page-head-copy">
+            <span className="cds--label-01 app-muted section-eyebrow">VERIFIER</span>
+            <h1 className="cds--heading-04 page-title">包含验证</h1>
+            <p className="cds--body-01 app-secondary page-desc">
+              输入域名、IP / CIDR 或 AS 号，在全部 {formatNumber(meta.counts.collections)}{' '}
+              个集合中核对是否被收录，并定位到具体命中的规则行。
+            </p>
+          </div>
+        </Column>
+        <Column sm={4} md={3} lg={6}>
+          <Tile className="summary-strip" aria-label="规则条目概览">
+            {(
+              [
+                { label: 'GeoSite 域名条目', value: meta.entries.geosite },
+                { label: 'GeoIP 网段条目', value: meta.entries.geoip },
+                { label: 'ASN 网段条目', value: meta.entries.asn },
+              ] as const
+            ).map((item) => (
+              <div key={item.label} className="summary-strip-item">
+                <strong className="cds--heading-04">{formatNumber(item.value)}</strong>
+                <span className="cds--helper-text app-muted">{item.label}</span>
+              </div>
+            ))}
+          </Tile>
+        </Column>
+      </Grid>
 
-      <Card bordered>
-        <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-          <div className="row-between" style={{ width: '100%' }}>
-            <RadioGroup
-              type="button"
+      <Tile className="checker-panel checker-form-panel">
+        <div className="checker-panel-stack">
+          <div className="row-between checker-type-row">
+            <ContentSwitcher
+              className="checker-type-switcher"
+              size="md"
+              selectedIndex={typeIndex}
+              onChange={({ index }) => handleTypeChange(TYPE_OPTIONS[index ?? 0].value)}
               aria-label="输入类型"
-              value={effectiveType}
-              onChange={(event) => handleTypeChange(event.target.value as ForcedType)}
-              options={TYPE_OPTIONS}
-            />
-            <Space align="center" spacing={6}>
-              <IconInfoCircle size="small" style={{ color: 'var(--semi-color-text-2)' }} />
-              <Typography.Text type="tertiary" size="small">
-                查询内容不会离开浏览器
-              </Typography.Text>
-            </Space>
+            >
+              {TYPE_OPTIONS.map((item) => (
+                <Switch key={item.value} name={item.value} text={item.label} />
+              ))}
+            </ContentSwitcher>
+            <span className="inline-row checker-privacy">
+              <Information size={16} className="app-icon-muted" aria-hidden="true" />
+              <span className="cds--helper-text app-muted">查询内容不会离开浏览器</span>
+            </span>
           </div>
 
           <form
-            style={{ width: '100%' }}
+            className="checker-form"
             onSubmit={(event) => {
               event.preventDefault();
               submit();
             }}
           >
-            <Space vertical align="start" spacing={12} style={{ width: '100%' }}>
-              <div className="checker-form-row">
-                <Input
-                  ref={inputRef}
-                  style={{ width: '100%' }}
-                  size="large"
-                  value={inputValue}
-                  onChange={setInputValue}
-                  showClear
-                  validateStatus={detected.error && q ? 'error' : 'default'}
-                  prefix={
-                    forced === 'domain' || (forced === 'auto' && activeDetectedType === 'domain') ? (
-                      <IconGlobe />
-                    ) : forced === 'ip' || (forced === 'auto' && activeDetectedType === 'ip') ? (
-                      <IconMapPin />
-                    ) : forced === 'asn' || (forced === 'auto' && activeDetectedType === 'asn') ? (
-                      <IconConnectionPoint1 />
-                    ) : (
-                      <IconSearch />
-                    )
-                  }
-                  placeholder={PLACEHOLDER[effectiveType]}
-                  aria-label="要验证的域名、IP、CIDR 或 AS 号"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <Button theme="solid" type="primary" size="large" htmlType="submit" icon={<IconBolt />}>
-                  开始验证
-                </Button>
-              </div>
+            <div className="checker-form-row">
+              <Search
+                ref={inputRef}
+                id="checker-input"
+                size="lg"
+                className="checker-search"
+                labelText="要验证的域名、IP、CIDR 或 AS 号"
+                placeholder={PLACEHOLDER[effectiveType]}
+                value={inputValue}
+                onChange={(event) => setInputValue(event.target.value)}
+                onClear={() => setInputValue('')}
+                closeButtonLabelText="清空输入"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <Button kind="primary" size="lg" type="submit" renderIcon={Flash}>
+                开始验证
+              </Button>
+            </div>
 
-              <div className="row-between" style={{ width: '100%' }}>
-                <Space wrap align="center" spacing={8}>
-                  <Typography.Text type="tertiary" size="small">
-                    示例
-                  </Typography.Text>
-                  {(Object.keys(EXAMPLES) as QueryType[]).flatMap((type) =>
-                    EXAMPLES[type].map((sample) => (
-                      <Button
-                        key={`${type}:${sample}`}
-                        theme="light"
-                        type="tertiary"
-                        size="small"
-                        className="mono"
-                        onClick={() => chooseExample(sample)}
-                      >
-                        {sample}
-                      </Button>
-                    )),
-                  )}
-                </Space>
-                {showAsnSwitch && (
-                  <Space align="center" spacing={8}>
-                    <Switch
-                      size="small"
-                      checked={includeAsn}
-                      aria-label="同时检查 ASN 集合"
-                      onChange={(checked) => applyQuery(inputValue, forced, { push: false, asn: checked })}
-                    />
-                    <Typography.Text type="secondary" size="small">
-                      同时检查 ASN 集合
-                    </Typography.Text>
-                  </Space>
+            <div className="row-between checker-form-meta">
+              <div className="inline-row checker-examples">
+                <span className="cds--helper-text app-muted">示例</span>
+                {(Object.keys(EXAMPLES) as QueryType[]).flatMap((type) =>
+                  EXAMPLES[type].map((sample) => (
+                    <Button
+                      key={`${type}:${sample}`}
+                      kind="ghost"
+                      size="sm"
+                      className="mono checker-example-btn"
+                      onClick={() => chooseExample(sample)}
+                    >
+                      {sample}
+                    </Button>
+                  )),
                 )}
               </div>
-            </Space>
+              {showAsnSwitch && (
+                <Checkbox
+                  id="include-asn-toggle"
+                  labelText="同时检查 ASN 集合"
+                  checked={includeAsn}
+                  onChange={(_event, { checked }) =>
+                    applyQuery(inputValue, forced, { push: false, asn: checked })
+                  }
+                />
+              )}
+            </div>
           </form>
 
           {detected.error && q && (
-            <Banner
-              type="danger"
-              fullMode={false}
-              bordered
-              closeIcon={null}
-              description={detected.error}
-              style={{ width: '100%', boxSizing: 'border-box' }}
+            <InlineNotification
+              kind="error"
+              title="无法识别这个输入"
+              subtitle={detected.error}
+              lowContrast
+              hideCloseButton
+              className="checker-notification"
             />
           )}
           {!q && nonce > 0 && (
-            <Banner
-              type="danger"
-              fullMode={false}
-              bordered
-              closeIcon={null}
-              description="请输入要验证的内容"
-              style={{ width: '100%', boxSizing: 'border-box' }}
+            <InlineNotification
+              kind="error"
+              title="请输入要验证的内容"
+              subtitle="请输入要验证的域名、IP / CIDR 或 AS 号。"
+              lowContrast
+              hideCloseButton
+              className="checker-notification"
             />
           )}
-        </Space>
-      </Card>
+        </div>
+      </Tile>
 
       <div>
         {!q

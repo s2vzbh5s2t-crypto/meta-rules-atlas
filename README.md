@@ -2,7 +2,7 @@
 
 面向 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 的静态 Web 应用：用中文界面浏览、筛选、对比全部 GeoSite / GeoIP / ASN 规则集合，并在浏览器内直接验证某个域名、IP / CIDR 网段或 ASN 是否被任意集合收录。
 
-技术栈：React 18 + TypeScript + Vite + Semi Design（`@douyinfe/semi-ui` + `@douyinfe/semi-icons`），产物为纯静态站点，可零配置部署到 **Cloudflare Pages** 或 **Cloudflare Workers（静态资源）**，不需要任何 Node 后端。
+技术栈：React 18 + TypeScript + Vite + IBM Carbon Design System（`@carbon/react` + `@carbon/icons-react`，样式通过 Sass 引入 `@carbon/react`），产物为纯静态站点，可零配置部署到 **Cloudflare Pages** 或 **Cloudflare Workers（静态资源）**，不需要任何 Node 后端。
 
 ## 功能
 
@@ -31,7 +31,7 @@ src/
   lib/                   URL 解析、匹配引擎、Web Worker、格式化、中文标签
   components/            头部、底部、搜索、抽屉、图标等
   pages/                 Home / Collections / Check / About / NotFound
-  styles/                app.css：仅少量布局衔接样式，组件外观全部来自 Semi Design 默认主题与 Token
+  styles/                index.scss 引入 Carbon 样式；app.css 仅少量布局衔接样式与自托管 IBM Plex 字体声明，组件外观全部来自 Carbon Design System 默认主题与 Token
   context/AppContext.tsx 目录加载与全局详情抽屉状态
 wrangler.jsonc           Cloudflare Workers 静态资源 + SPA 回退配置
 ```
@@ -84,14 +84,14 @@ node scripts/build-data.mjs --source /path/to/meta-rules-dat --out /tmp/data-nex
 
 ### 运行时加载策略
 
-- 首屏只加载 `catalog.json`（约 482 KB，gzip 后约 55 KB）以及样式与脚本；不请求任何第三方资源，也不加载外部字体。
+- 首屏只加载 `catalog.json`（约 482 KB，gzip 后约 55 KB）以及样式与脚本；不请求任何第三方资源，也不加载外部字体（IBM Plex Sans / Mono 字体文件随构建产物一起本地托管）。
 - 进入 `/collections` 的 ASN 标签或打开 ASN 集合详情时才请求 `asn.json`（约 1.2 MB，gzip 后约 0.4 MB）。
 - 在 `/check` 首次执行验证时创建 Web Worker，按需请求对应的索引文件：GeoSite 只加载 `domains.json`（gzip 约 1 MB）；IPv4 查询加载 `ip-geo-v4.json` 与 `ip-asn-v4.json`（gzip 合计约 4.8 MB），关闭「同时检查 ASN」时跳过 ASN 文件；IPv6 查询同理只加载 `-v6` 文件。解析后的索引常驻 Worker 内存，同一会话内后续验证不再重复下载。
 - 规则预览直接从 `raw.githubusercontent.com` 拉取对应 `.list`，失败时自动回退到 jsDelivr 镜像；这只是增强功能，不影响任何匹配逻辑。
 
 ## 部署到 Cloudflare
 
-整个站点只由静态资源组成：`dist/` 里只有 `index.html`、`assets/`（3 个文件）、`data/`（8 个 JSON）、`favicon.svg` 和 `_headers`，没有 Functions、没有 Worker 脚本、没有任何服务端依赖，运行时只发生静态文件请求。两种目标环境都已用 `wrangler dev` / `wrangler pages dev` 在本地实测过深层链接、资源加载与响应头。
+整个站点只由静态资源组成：`dist/` 里只有 `index.html`、`assets/`（8 个文件：index JS、index CSS、matcher.worker JS 与 5 个 IBM Plex 字体 woff2）、`data/`（8 个 JSON）、`favicon.svg` 和 `_headers`，没有 Functions、没有 Worker 脚本、没有任何服务端依赖，运行时只发生静态文件请求。两种目标环境都已用 `wrangler dev` / `wrangler pages dev` 在本地实测过深层链接、资源加载与响应头。
 
 ### 第 0 步：准备构建产物
 
@@ -103,7 +103,7 @@ npm test         # 可选：28 个单元测试
 npm run build    # tsc --noEmit && vite build，输出到 dist/
 ```
 
-构建完成后 `dist/` 应包含 14 个文件：`index.html`、`_headers`、`favicon.svg`、`assets/`（index JS、index CSS、matcher.worker JS 共 3 个）、`data/`（`catalog.json`、`asn.json`、`domains.json`、`ip-geo-v4.json`、`ip-geo-v6.json`、`ip-asn-v4.json`、`ip-asn-v6.json`、`build-info.json` 共 8 个）。
+构建完成后 `dist/` 应包含 19 个文件：`index.html`、`_headers`、`favicon.svg`、`assets/`（index JS、index CSS、matcher.worker JS 以及 5 个 IBM Plex 字体 woff2，共 8 个）、`data/`（`catalog.json`、`asn.json`、`domains.json`、`ip-geo-v4.json`、`ip-geo-v6.json`、`ip-asn-v4.json`、`ip-asn-v6.json`、`build-info.json` 共 8 个）。
 
 ### SPA 路由回退（无需配置）
 
@@ -219,7 +219,7 @@ curl -I https://<你的域名>/assets/<index-xxxx.js>
 ### Cloudflare 平台限制核对
 
 - 单文件最大 25 MiB（Workers 静态资源）；Pages 单个文件上限同为 25 MiB。当前最大的资源是 `ip-asn-v4.json`（约 12.0 MiB）、`ip-geo-v6.json`（约 10.5 MiB）、`ip-geo-v4.json`（约 9.7 MiB）、`ip-asn-v6.json`（约 8.5 MiB），其余文件均小于 5 MiB，全部低于上限。
-- 单次部署文件数上限 20,000：当前 `dist/` 共 14 个文件。
+- 单次部署文件数上限 20,000：当前 `dist/` 共 19 个文件。
 - 本项目没有动态 Worker 代码：在 Workers 上，静态资源请求不消耗 Worker 调用额度；两个平台的静态资源都由 Cloudflare 边缘节点直接分发并自动做 gzip / Brotli 压缩。
 
 ## 匹配语义说明
@@ -238,4 +238,5 @@ curl -I https://<你的域名>/assets/<index-xxxx.js>
 ## 许可与致谢
 
 - 规则数据来自 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)，版权与许可归上游项目所有。
+- 界面基于 [IBM Carbon Design System](https://carbondesignsystem.com/)（`@carbon/react`、`@carbon/icons-react`，Apache-2.0），IBM Plex 字体（SIL Open Font License 1.1）随项目本地托管。
 - 本项目仅提供浏览、统计与验证界面，不修改、不重新分发规则内容。

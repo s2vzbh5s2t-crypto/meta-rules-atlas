@@ -1,17 +1,25 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Banner, Button, Card, Col, Divider, Empty, List, Row, SideSheet, Skeleton, Space, Spin, Tag, Typography } from '@douyinfe/semi-ui';
 import {
-  IconArrowRight,
-  IconBranch,
-  IconCode,
-  IconDownload,
-  IconExternalOpen,
-  IconFile,
-  IconGithubLogo,
-  IconLink,
-  IconPriceTag,
-  IconRefresh,
-} from '@douyinfe/semi-icons';
+  Button,
+  InlineNotification,
+  Link,
+  Loading,
+  SkeletonText,
+  Tag,
+  Tile,
+} from '@carbon/react';
+import { SidePanel } from '@carbon/react/lib/components/SidePanel/SidePanel';
+import {
+  ArrowRight,
+  Branch,
+  Code,
+  Document,
+  Download,
+  Launch,
+  Link as LinkIcon,
+  Renew,
+  Tag as TagIcon,
+} from '@carbon/icons-react';
 import { useApp } from '../context/AppContext';
 import { formatBytes, formatDate, formatNumber } from '../lib/format';
 import {
@@ -112,19 +120,15 @@ function DrawerSection({
   children: ReactNode;
 }) {
   return (
-    <section style={{ width: '100%', maxWidth: '100%', minWidth: 0 }}>
-      <div className="row-between" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
-        <Space vertical align="start" spacing={2}>
-          <Space align="center" spacing={8}>
-            {icon}
-            <Typography.Title heading={5} style={{ margin: 0 }}>
-              {title}
-            </Typography.Title>
-          </Space>
-          <Typography.Text type="tertiary" size="small">
-            {description}
-          </Typography.Text>
-        </Space>
+    <section className="drawer-section">
+      <div className="row-between drawer-section-head">
+        <div className="drawer-section-heading">
+          <div className="inline-row drawer-section-title-row">
+            <span className="drawer-section-icon" aria-hidden="true">{icon}</span>
+            <h3 className="cds--heading-02 drawer-section-title">{title}</h3>
+          </div>
+          <p className="cds--helper-text app-muted drawer-section-desc">{description}</p>
+        </div>
         {action}
       </div>
       {children}
@@ -301,149 +305,128 @@ export function CollectionDetailDrawer() {
       .finally(() => setAsnLoading(false));
   };
 
-  const sheetTitle = collection ? (
-    <Space align="center" spacing={8}>
-      <KindIcon kind={collection.kind} size="xs" />
-      <span className="mono" style={{ fontSize: 18, fontWeight: 600 }}>
-        {collection.name}
-      </span>
-      {collection.variant === 'lite' && (
-        <Tag color="orange" type="light" size="small">
-          LITE
-        </Tag>
-      )}
-    </Space>
-  ) : (
-    '集合详情'
-  );
+  const panelLabel = collection
+    ? `${KIND_META[collection.kind].label} · ${KIND_META[collection.kind].cn}${collection.variant === 'lite' ? ' · LITE' : ''}`
+    : '集合详情';
 
   return (
-    <SideSheet
-      visible={open}
-      onCancel={closeCollection}
+    <SidePanel
+      open={open}
+      onRequestClose={closeCollection}
       placement="right"
-      width="min(684px, 100vw)"
-      footer={null}
-      closeOnEsc
-      maskClosable
-      title={sheetTitle}
+      size="lg"
+      includeOverlay
+      animateTitle={false}
+      title={collection ? collection.name : '集合详情'}
+      labelText={collection ? panelLabel : undefined}
+      closeIconDescription="关闭"
+      className="app-detail-panel"
       aria-label={collection ? `集合 ${collection.name} 详情` : '集合详情'}
     >
       {!collection ? (
-        <div style={{ padding: '40px 0' }}>
+        <div className="drawer-empty">
           {fallbackLoading ? (
-            <Space vertical align="center" spacing={12} style={{ width: '100%' }}>
-              <Spin size="large" />
-              <Typography.Title heading={5} style={{ margin: 0 }}>
-                正在读取 ASN 集合索引…
-              </Typography.Title>
-              <Typography.Text type="tertiary">ASN 目录约 8.4 万个集合，首次打开时按需加载。</Typography.Text>
-            </Space>
+            <div className="drawer-empty-state">
+              <Loading active description="正在读取 ASN 集合索引…" withOverlay={false} />
+              <h3 className="cds--heading-02">正在读取 ASN 集合索引…</h3>
+              <p className="cds--body-01 app-muted">ASN 目录约 8.4 万个集合，首次打开时按需加载。</p>
+            </div>
           ) : (
-            <Empty
-              title={asnFailed ? 'ASN 索引加载失败' : '未找到该集合'}
-              description={
-                asnFailed
+            <div className="drawer-empty-state">
+              <h3 className="cds--heading-03">{asnFailed ? 'ASN 索引加载失败' : '未找到该集合'}</h3>
+              <p className="cds--body-01 app-muted">
+                {asnFailed
                   ? '请检查网络后重试，或直接前往上游仓库查看。'
-                  : `快照中不存在标识为 ${selectedId ?? ''} 的集合。`
-              }
-            >
+                  : `快照中不存在标识为 ${selectedId ?? ''} 的集合。`}
+              </p>
               {asnFailed && (
-                <Button theme="solid" type="primary" icon={<IconRefresh />} onClick={retryAsn}>
+                <Button kind="primary" renderIcon={Renew} onClick={retryAsn}>
                   重新加载
                 </Button>
               )}
-            </Empty>
+            </div>
           )}
         </div>
       ) : (
-        <Space vertical align="start" spacing={20} style={{ width: '100%', paddingBottom: 16 }}>
-          <Space vertical align="start" spacing={12} style={{ width: '100%' }}>
-            <Space align="center" spacing={8} wrap>
-              <Tag color={KIND_COLOR[collection.kind]} type="light" size="small">
+        <div className="drawer-body">
+          <section className="drawer-hero">
+            <div className="inline-row drawer-hero-tags">
+              <Tag type={KIND_COLOR[collection.kind]} size="sm">
                 {KIND_META[collection.kind].label} · {KIND_META[collection.kind].cn}
               </Tag>
-              <Tag color={collection.variant === 'lite' ? 'orange' : 'blue'} type="light" size="small">
+              <Tag type={collection.variant === 'lite' ? 'magenta' : 'blue'} size="sm">
                 {collection.variant === 'lite' ? 'LITE 精简版' : '标准版'}
               </Tag>
-            </Space>
+            </div>
 
-            <div className="row-between" style={{ width: '100%', alignItems: 'flex-start' }}>
-              <Space vertical align="start" spacing={2}>
-                <Typography.Title heading={3} style={{ margin: 0 }}>
-                  {collectionTitle(collection)}
-                </Typography.Title>
-                <Typography.Text type="tertiary" size="small">
+            <div className="row-between drawer-hero-title-row">
+              <div className="drawer-hero-heading">
+                <div className="inline-row">
+                  <KindIcon kind={collection.kind} size="md" />
+                  <h3 className="cds--heading-03 drawer-hero-title">{collectionTitle(collection)}</h3>
+                </div>
+                <p className="cds--helper-text app-muted">
                   {collection.kind === 'asn' ? '自治系统网段集合' : collection.kind === 'geosite' ? '域名规则集合' : 'IP 网段集合'}
-                </Typography.Text>
-              </Space>
+                </p>
+              </div>
               <CopyButton text={collection.name} label="复制名称" message="集合名称已复制" />
             </div>
 
-            <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            <p className="cds--body-01 app-secondary drawer-hero-desc">
               {collection.kind === 'asn'
                 ? `收录 AS${(collection as AsnCollection).num} 的全部 CIDR 网段，可作为 mihomo rule-provider 直接引用。`
                 : collectionDescription(collection as Collection)}
-            </Typography.Paragraph>
+            </p>
 
             {collection.attrs.length > 0 && (
-              <Space align="center" spacing={8} wrap>
+              <div className="drawer-attrs">
                 <AttrChips attrs={collection.attrs} />
-                <Typography.Text type="tertiary" size="small">
-                  {attrMeta(collection.attrs[0]).description}
-                </Typography.Text>
-              </Space>
+                <span className="cds--helper-text app-muted">{attrMeta(collection.attrs[0]).description}</span>
+              </div>
             )}
 
-            <Space align="center" spacing={8} wrap>
-              <IconBranch style={{ color: 'var(--semi-color-text-3)' }} />
-              <Typography.Text code>meta/{collectionPath(collection.kind, collection.variant, collection.name)}.list</Typography.Text>
+            <div className="drawer-path-row">
+              <Branch size={16} className="app-icon-muted" aria-hidden="true" />
+              <code className="inline-code drawer-path-code">
+                meta/{collectionPath(collection.kind, collection.variant, collection.name)}.list
+              </code>
               {meta && (
-                <Typography.Text type="tertiary" size="small">
-                  快照 {formatDate(meta.generatedAt)}
-                </Typography.Text>
+                <span className="cds--helper-text app-muted">快照 {formatDate(meta.generatedAt)}</span>
               )}
-            </Space>
-          </Space>
+            </div>
+          </section>
 
-          <Row gutter={[12, 12]} style={{ width: '100%' }}>
+          <div className="drawer-stats">
             {stats.map((item) => (
-              <Col key={item.label} xs={12} sm={6}>
-                <Card bordered style={{ height: '100%' }}>
-                  <Space vertical align="start" spacing={2}>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.label}
-                    </Typography.Text>
-                    <Typography.Title heading={4} style={{ margin: 0 }}>
-                      {item.value}
-                    </Typography.Title>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.sub}
-                    </Typography.Text>
-                  </Space>
-                </Card>
-              </Col>
+              <Tile key={item.label} className="drawer-stat-tile">
+                <span className="cds--label-01 app-muted">{item.label}</span>
+                <strong className="drawer-stat-value">{item.value}</strong>
+                <span className="cds--helper-text app-muted">{item.sub}</span>
+              </Tile>
             ))}
-          </Row>
+          </div>
 
-          <Space align="center" spacing={8} wrap>
-            <Typography.Text
-              link={{ href: githubBlobUrl(collection as ArtifactRef), target: '_blank', rel: 'noreferrer noopener' }}
-              icon={<IconGithubLogo />}
+          <div className="inline-row drawer-link-row">
+            <Link
+              href={githubBlobUrl(collection as ArtifactRef)}
+              target="_blank"
+              rel="noreferrer noopener"
+              renderIcon={Launch}
+              size="sm"
             >
-              在 GitHub 查看 <IconExternalOpen size="small" style={{ marginLeft: 4 }} />
-            </Typography.Text>
+              在 GitHub 查看
+            </Link>
             <CopyButton text={rawUrl(collection as ArtifactRef, 'mrs')} label="复制 MRS 直链" message="MRS 链接已复制" />
-          </Space>
+          </div>
 
-          <Divider style={{ margin: 0 }} />
+          <hr className="app-divider" />
 
           <DrawerSection
-            icon={<IconFile />}
+            icon={<Document size={16} />}
             title="内容预览"
             description={
               <>
-                来自上游 <Typography.Text code>.list</Typography.Text> 源文件的实时片段，展示前 {PREVIEW_LINES} 条。
+                来自上游 <code className="inline-code">.list</code> 源文件的实时片段，展示前 {PREVIEW_LINES} 条。
               </>
             }
             action={
@@ -453,33 +436,29 @@ export function CollectionDetailDrawer() {
             }
           >
             {preview.status === 'loading' && (
-              <Skeleton active loading placeholder={<Skeleton.Paragraph rows={9} />} />
+              <SkeletonText paragraph lineCount={9} />
             )}
 
             {preview.status === 'error' && (
-              <Space vertical align="start" spacing={12} style={{ width: '100%' }}>
-                <Banner
-                  type="danger"
-                  fullMode={false}
-                  bordered
-                  closeIcon={null}
+              <div className="drawer-preview-error">
+                <InlineNotification
+                  kind="error"
                   title="预览加载失败"
-                  description={`${preview.error}。你仍然可以通过下方链接直接打开源文件。`}
-                  style={{ width: '100%', boxSizing: 'border-box' }}
+                  subtitle={`${preview.error}。你仍然可以通过下方链接直接打开源文件。`}
+                  lowContrast
+                  hideCloseButton
                 />
-                <Button size="small" icon={<IconRefresh />} onClick={() => setReloadTick((n) => n + 1)}>
+                <Button size="sm" kind="tertiary" renderIcon={Renew} onClick={() => setReloadTick((n) => n + 1)}>
                   重试
                 </Button>
-              </Space>
+              </div>
             )}
 
             {preview.status === 'ready' && (
-              <Space vertical align="start" spacing={8} style={{ width: '100%' }}>
-                <div className="row-between" style={{ width: '100%' }}>
-                  <Typography.Text code>{collection.name}.list</Typography.Text>
-                  <Tag color="green" type="light" size="small">
-                    via {preview.source}
-                  </Tag>
+              <div className="drawer-preview-ready">
+                <div className="row-between">
+                  <code className="inline-code">{collection.name}.list</code>
+                  <Tag type="green" size="sm">via {preview.source}</Tag>
                 </div>
                 <div className="code-preview" role="region" aria-label="规则内容预览" tabIndex={0}>
                   {previewLines.slice(0, PREVIEW_LINES).map((line, index) => (
@@ -489,25 +468,28 @@ export function CollectionDetailDrawer() {
                     </div>
                   ))}
                 </div>
-                <div className="row-between" style={{ width: '100%' }}>
-                  <Typography.Text type="tertiary" size="small">
+                <div className="row-between">
+                  <span className="cds--helper-text app-muted">
                     显示 {Math.min(PREVIEW_LINES, previewLines.length)} / {formatNumber(collection.count)} 条
-                  </Typography.Text>
-                  <Typography.Text
-                    link={{ href: rawUrl(collection, 'list'), target: '_blank', rel: 'noreferrer noopener' }}
-                    size="small"
+                  </span>
+                  <Link
+                    href={rawUrl(collection, 'list')}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    renderIcon={Launch}
+                    size="sm"
                   >
-                    查看完整列表 <IconExternalOpen size="small" style={{ marginLeft: 4 }} />
-                  </Typography.Text>
+                    查看完整列表
+                  </Link>
                 </div>
-              </Space>
+              </div>
             )}
           </DrawerSection>
 
-          <Divider style={{ margin: 0 }} />
+          <hr className="app-divider" />
 
           <DrawerSection
-            icon={<IconCode />}
+            icon={<Code size={16} />}
             title="接入 mihomo"
             description="使用 MRS 格式的 rule-provider，可按需替换为上方下载的本地文件。"
             action={
@@ -517,131 +499,97 @@ export function CollectionDetailDrawer() {
             }
           >
             {snippets && (
-              <Space vertical align="start" spacing={8} style={{ width: '100%' }}>
-                <pre className="code-block" style={{ width: '100%' }}>
+              <div className="drawer-snippet">
+                <pre className="code-block">
                   <code>{snippets.yaml}</code>
                 </pre>
-                <div className="row-between" style={{ width: '100%' }}>
-                  <Space align="center" spacing={8} wrap>
-                    <IconPriceTag style={{ color: 'var(--semi-color-text-3)' }} />
-                    <Typography.Text type="tertiary" size="small">
-                      单行规则
-                    </Typography.Text>
-                    <Typography.Text code>{snippets.rule}</Typography.Text>
-                  </Space>
+                <div className="row-between drawer-rule-row">
+                  <div className="inline-row drawer-rule-line">
+                    <TagIcon size={16} className="app-icon-muted" aria-hidden="true" />
+                    <span className="cds--helper-text app-muted">单行规则</span>
+                    <code className="inline-code">{snippets.rule}</code>
+                  </div>
                   <CopyButton text={snippets.rule} label="复制单行规则" iconOnly message="规则已复制" />
                 </div>
-              </Space>
+              </div>
             )}
           </DrawerSection>
 
-          <Divider style={{ margin: 0 }} />
+          <hr className="app-divider" />
 
           <DrawerSection
-            icon={<IconDownload />}
+            icon={<Download size={16} />}
             title="下载与引用"
             description={
               <>
-                所有文件来自 <Typography.Text code>MetaCubeX/meta-rules-dat</Typography.Text> 的{' '}
-                <Typography.Text code>meta</Typography.Text> 分支。
+                所有文件来自 <code className="inline-code">MetaCubeX/meta-rules-dat</code> 的{' '}
+                <code className="inline-code">meta</code> 分支。
               </>
             }
           >
-            <List
-              split={false}
-              dataSource={downloads}
-              renderItem={(item) => (
-                <List.Item style={{ padding: '8px 0' }}>
-                  <div className="inline-row" style={{ width: '100%' }}>
-                    <span style={{ color: 'var(--semi-color-text-2)', display: 'inline-flex' }}>
-                      {item.title.endsWith('.mrs') || item.title.includes('镜像') ? <IconLink /> : <IconFile />}
-                    </span>
-                    <div className="flex-1">
-                      <Typography.Text
-                        link={{ href: item.url, target: '_blank', rel: 'noreferrer noopener' }}
-                        strong
-                      >
-                        {item.title}
-                      </Typography.Text>
-                      <div>
-                        <Typography.Text type="tertiary" size="small">
-                          {item.desc}
-                        </Typography.Text>
-                      </div>
-                    </div>
-                    <Space align="center" spacing={8}>
-                      <Tag color="grey" type="light" size="small">
-                        {item.size ? formatBytes(item.size) : 'CDN'}
-                      </Tag>
-                      <IconExternalOpen size="small" style={{ color: 'var(--semi-color-text-3)' }} />
-                    </Space>
+            <ul className="drawer-download-list">
+              {downloads.map((item) => (
+                <li key={`${item.title}-${item.url}`} className="drawer-download-item">
+                  <span className="drawer-download-icon" aria-hidden="true">
+                    {item.title.endsWith('.mrs') || item.title.includes('镜像') ? <LinkIcon size={16} /> : <Document size={16} />}
+                  </span>
+                  <div className="flex-1 drawer-download-main">
+                    <Link href={item.url} target="_blank" rel="noreferrer noopener" size="sm" className="app-link-strong">
+                      {item.title}
+                    </Link>
+                    <span className="cds--helper-text app-muted drawer-download-desc">{item.desc}</span>
                   </div>
-                </List.Item>
-              )}
-            />
+                  <div className="inline-row drawer-download-meta">
+                    <Tag type="cool-gray" size="sm">{item.size ? formatBytes(item.size) : 'CDN'}</Tag>
+                    <Launch size={16} className="app-icon-muted" aria-hidden="true" />
+                  </div>
+                </li>
+              ))}
+            </ul>
           </DrawerSection>
 
           {related.length > 0 && (
             <>
-              <Divider style={{ margin: 0 }} />
+              <hr className="app-divider" />
               <DrawerSection
-                icon={<IconPriceTag />}
+                icon={<TagIcon size={16} />}
                 title="相关集合"
                 description="同一集合的其它版本或基础版本，可直接切换查看。"
               >
-                <List
-                  split={false}
-                  dataSource={related}
-                  renderItem={(item) => (
-                    <List.Item
-                      className="row-clickable"
-                      style={{ padding: '10px 8px', borderRadius: 'var(--semi-border-radius-small)' }}
-                      onClick={() => openCollection(item.id)}
-                      main={
-                        <Space align="center" spacing={8} wrap>
-                          <Tag color="grey" type="light" size="small">
-                            {item.hint}
-                          </Tag>
-                          <Typography.Text strong className="mono">
-                            {item.label}
-                          </Typography.Text>
-                        </Space>
-                      }
-                      extra={
-                        <Button
-                          theme="borderless"
-                          type="tertiary"
-                          size="small"
-                          icon={<IconArrowRight />}
-                          aria-label={`切换到 ${item.label}`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openCollection(item.id);
-                          }}
-                        />
-                      }
-                    />
-                  )}
-                />
+                <ul className="drawer-related-list">
+                  {related.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="related-row row-clickable"
+                        onClick={() => openCollection(item.id)}
+                      >
+                        <span className="inline-row related-row-main">
+                          <Tag type="cool-gray" size="sm">{item.hint}</Tag>
+                          <span className="mono related-row-name">{item.label}</span>
+                        </span>
+                        <ArrowRight size={16} className="app-icon-muted" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </DrawerSection>
             </>
           )}
 
-          <Banner
-            type="info"
-            fullMode={false}
-            bordered
-            closeIcon={null}
-            style={{ width: '100%', boxSizing: 'border-box' }}
-            description={
-              <>
-                集合标识 <Typography.Text code>{collection.id}</Typography.Text> 可在「包含验证」中用于核对命中结果；内容与上游{' '}
-                <Typography.Text code>meta</Typography.Text> 分支快照保持一致。
-              </>
-            }
-          />
-        </Space>
+          <InlineNotification
+            kind="info"
+            lowContrast
+            hideCloseButton
+            className="drawer-info-note"
+          >
+            <span className="cds--helper-text">
+              集合标识 <code className="inline-code">{collection.id}</code> 可在「包含验证」中用于核对命中结果；内容与上游{' '}
+              <code className="inline-code">meta</code> 分支快照保持一致。
+            </span>
+          </InlineNotification>
+        </div>
       )}
-    </SideSheet>
+    </SidePanel>
   );
 }

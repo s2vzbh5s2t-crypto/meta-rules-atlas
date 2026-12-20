@@ -1,8 +1,8 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Typography } from '@douyinfe/semi-ui';
+import { Link } from '@carbon/react';
 
-/** SPA link rendered with Semi's Typography link styling. */
+/** SPA link rendered with Carbon's link styling. */
 export function AppLink({
   to,
   children,
@@ -16,19 +16,17 @@ export function AppLink({
 }) {
   const navigate = useNavigate();
   return (
-    <Typography.Text
-      link={{
-        href: to,
-        onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-          event.preventDefault();
-          navigate(to);
-        },
+    <Link
+      href={to}
+      className={strong ? 'app-link-strong' : undefined}
+      size={size === 'small' ? 'sm' : size === 'normal' ? 'md' : undefined}
+      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        navigate(to);
       }}
-      strong={strong}
-      size={size}
     >
       {children}
-    </Typography.Text>
+    </Link>
   );
 }

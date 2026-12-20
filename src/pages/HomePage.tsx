@@ -1,31 +1,25 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Avatar,
   Button,
-  Card,
-  Col,
-  Divider,
-  List,
-  Progress,
-  RadioGroup,
-  Row,
-  Space,
-  Steps,
+  ContentSwitcher,
+  ProgressBar,
+  Switch,
   Tag,
-  Typography,
-} from '@douyinfe/semi-ui';
+  Tile,
+} from '@carbon/react';
 import {
-  IconApps,
-  IconArrowRight,
-  IconBolt,
-  IconConnectionPoint1,
-  IconGlobe,
-  IconLayers,
-  IconOrderedList,
-  IconSafe,
-  IconSearch,
-} from '@douyinfe/semi-icons';
+  ArrowRight,
+  Catalog,
+  CheckmarkFilled,
+  ConnectionSignal,
+  Flash,
+  Globe,
+  Layers,
+  List,
+  Search,
+  Time,
+} from '@carbon/icons-react';
 import { KindIcon } from '../components/KindIcon';
 import { SmartSearch } from '../components/SmartSearch';
 import { useApp, useCatalog } from '../context/AppContext';
@@ -79,19 +73,12 @@ const TYPE_CARDS: Array<{
   },
 ];
 
-type KindColor = 'blue' | 'teal' | 'violet';
-type AvatarColor = KindColor | 'orange' | 'cyan';
-
-const KIND_AVATAR_COLOR: Record<CollectionKind, KindColor> = {
-  geosite: 'blue',
-  geoip: 'teal',
-  asn: 'violet',
-};
+const HOT_TABS: CollectionKind[] = ['geosite', 'geoip', 'asn'];
 
 const KIND_DOT_COLOR: Record<CollectionKind, string> = {
-  geosite: 'rgb(var(--semi-blue-5))',
-  geoip: 'rgb(var(--semi-teal-5))',
-  asn: 'rgb(var(--semi-violet-5))',
+  geosite: '#0f62fe',
+  geoip: '#009d9a',
+  asn: '#8a3ffc',
 };
 
 export function HomePage() {
@@ -148,24 +135,21 @@ export function HomePage() {
         label: 'GeoSite 域名条目',
         value: entries.geosite,
         share: gs,
-        end: gs,
-        color: 'blue' as KindColor,
+        color: KIND_DOT_COLOR.geosite,
       },
       {
         key: 'geoip' as const,
         label: 'GeoIP 网段条目',
         value: entries.geoip,
         share: gi,
-        end: gs + gi,
-        color: 'teal' as KindColor,
+        color: KIND_DOT_COLOR.geoip,
       },
       {
         key: 'asn' as const,
         label: 'ASN 网段条目',
         value: entries.asn,
         share: Math.max(0, 100 - gs - gi),
-        end: 100,
-        color: 'violet' as KindColor,
+        color: KIND_DOT_COLOR.asn,
       },
     ];
   }, [entries]);
@@ -181,40 +165,40 @@ export function HomePage() {
     label: string;
     value: string;
     note: string;
-    color: AvatarColor;
-    icon: typeof IconApps;
+    tone: string;
+    icon: typeof Catalog;
   }> = [
     {
       key: 'collections',
       label: '集合总数',
       value: formatNumber(counts.collections),
       note: 'GeoSite · GeoIP · ASN 合计',
-      color: 'blue',
-      icon: IconApps,
+      tone: 'blue',
+      icon: Catalog,
     },
     {
       key: 'entries',
       label: '规则条目',
       value: formatNumber(counts.entries),
       note: '域名与 CIDR 条目去重前合计',
-      color: 'violet',
-      icon: IconOrderedList,
+      tone: 'purple',
+      icon: List,
     },
     {
       key: 'geosite',
       label: 'GeoSite 域名集合',
       value: formatNumber(counts.geosite),
       note: `标准版 ${formatNumber(counts.geositeFull)} · Lite ${counts.geositeLite}`,
-      color: 'teal',
-      icon: IconGlobe,
+      tone: 'teal',
+      icon: Globe,
     },
     {
       key: 'network',
       label: '网段集合',
       value: formatNumber(counts.geoip + counts.asn),
       note: `GeoIP ${formatNumber(counts.geoip)} · ASN ${formatNumber(counts.asn)}`,
-      color: 'orange',
-      icon: IconConnectionPoint1,
+      tone: 'magenta',
+      icon: ConnectionSignal,
     },
   ];
 
@@ -222,173 +206,129 @@ export function HomePage() {
   const hotTotalCollections = hotTab === 'asn' ? counts.asn : hotTab === 'geosite' ? counts.geosite : counts.geoip;
 
   return (
-    <div className="page">
+    <div className="page home-page">
       {/* ------------------------------ Hero ------------------------------ */}
-      <Row gutter={[32, 24]} align="middle">
-        <Col xs={24} lg={14}>
-          <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-            <Tag color="blue" type="light" size="large" prefixIcon={<IconLayers size="small" />}>
-              MetaCubeX / meta-rules-dat · 规则集合图鉴
-            </Tag>
-            <Typography.Title heading={1} style={{ margin: 0 }}>
-              看清每一个集合，
-              <br />
-              验证每一条规则
-            </Typography.Title>
-            <Typography.Paragraph type="secondary" style={{ fontSize: 16, lineHeight: '26px', maxWidth: 640 }}>
-              GeoSite 域名、GeoIP 网段与 ASN 自治系统，一处搜索、筛选与核对。输入域名、IP 或 AS 号，立刻知道它被哪些规则集合收录。
-            </Typography.Paragraph>
+      <section className="hero-grid">
+        <div className="hero-copy">
+          <Tag type="blue" size="lg" renderIcon={Layers} className="hero-eyebrow">
+            MetaCubeX / meta-rules-dat · 规则集合图鉴
+          </Tag>
+          <h1 className="cds--heading-06 hero-title">
+            看清每一个集合，
+            <br />
+            验证每一条规则
+          </h1>
+          <p className="cds--body-02 app-secondary hero-desc">
+            GeoSite 域名、GeoIP 网段与 ASN 自治系统，一处搜索、筛选与核对。输入域名、IP 或 AS 号，立刻知道它被哪些规则集合收录。
+          </p>
 
-            <div style={{ width: '100%', maxWidth: 640 }}>
-              <SmartSearch variant="hero" />
-            </div>
+          <div className="hero-search">
+            <SmartSearch variant="hero" />
+          </div>
 
-            <Space wrap align="center" spacing={8}>
-              <Typography.Text type="tertiary" size="small">
-                试试
-              </Typography.Text>
-              {HERO_EXAMPLES.map((item) => (
-                <Button
-                  key={item.q}
-                  theme="light"
-                  type="primary"
-                  size="small"
-                  onClick={() => navigate(`/check?q=${encodeURIComponent(item.q)}&type=auto`)}
-                >
-                  <span className="mono">{item.label}</span>
-                  <Typography.Text type="tertiary" size="small" style={{ marginLeft: 6 }}>
-                    {item.hint}
-                  </Typography.Text>
-                </Button>
-              ))}
-              <Typography.Text type="tertiary" size="small">
-                或搜索
-              </Typography.Text>
+          <div className="hero-examples">
+            <span className="cds--helper-text app-muted">试试</span>
+            {HERO_EXAMPLES.map((item) => (
               <Button
-                theme="borderless"
-                type="primary"
-                size="small"
-                className="mono"
-                onClick={() => navigate('/collections?q=category-ai-!cn')}
+                key={item.q}
+                kind="ghost"
+                size="sm"
+                onClick={() => navigate(`/check?q=${encodeURIComponent(item.q)}&type=auto`)}
               >
-                category-ai-!cn
+                <span className="mono">{item.label}</span>
+                <span className="cds--helper-text app-muted hero-example-hint">{item.hint}</span>
               </Button>
-            </Space>
+            ))}
+            <span className="cds--helper-text app-muted">或搜索</span>
+            <Button
+              kind="ghost"
+              size="sm"
+              className="mono"
+              onClick={() => navigate('/collections?q=category-ai-!cn')}
+            >
+              category-ai-!cn
+            </Button>
+          </div>
 
-            <Space wrap align="center" spacing={16}>
-              <Space align="center" spacing={6}>
-                <IconSafe style={{ color: 'var(--semi-color-success)' }} />
-                <Typography.Text type="tertiary" size="small">
-                  所有验证均在浏览器本地完成
-                </Typography.Text>
-              </Space>
-              <Space align="center" spacing={6}>
-                <IconBolt style={{ color: 'var(--semi-color-warning)' }} />
-                <Typography.Text type="tertiary" size="small">
-                  数据快照 {formatDate(meta.generatedAt)}
-                </Typography.Text>
-              </Space>
-            </Space>
-          </Space>
-        </Col>
+          <div className="hero-trust">
+            <span className="inline-row hero-trust-item">
+              <CheckmarkFilled size={16} className="hero-trust-icon hero-trust-icon--success" aria-hidden="true" />
+              <span className="cds--helper-text app-muted">所有验证均在浏览器本地完成</span>
+            </span>
+            <span className="inline-row hero-trust-item">
+              <Time size={16} className="hero-trust-icon" aria-hidden="true" />
+              <span className="cds--helper-text app-muted">数据快照 {formatDate(meta.generatedAt)}</span>
+            </span>
+          </div>
+        </div>
 
-        <Col xs={24} lg={10}>
-          <Card
-            shadows="hover"
-            aria-label="数据快照概览"
-            title={
-              <Space align="center" spacing={8} wrap>
-                <Tag color="green" type="light" size="small">
-                  ATLAS SNAPSHOT
-                </Tag>
-                <Typography.Text type="tertiary" size="small" className="mono">
-                  meta@{meta.commitShort}
-                </Typography.Text>
-              </Space>
-            }
-          >
-            <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-              {snapshotRows.map((row) => (
-                <Space key={row.kind} align="center" spacing={12} style={{ width: '100%' }}>
-                  <KindIcon kind={row.kind} size="md" />
-                  <div className="flex-1">
-                    <div className="row-between" style={{ flexWrap: 'nowrap' }}>
-                      <Typography.Text strong>{row.label}</Typography.Text>
-                      <Typography.Text type="secondary" size="small">
-                        {formatNumber(row.count)} 个集合
-                      </Typography.Text>
-                    </div>
-                    <Progress
-                      percent={Math.max(8, (row.entries / entries.all) * 100)}
-                      stroke={KIND_AVATAR_COLOR[row.kind]}
-                      showInfo={false}
-                      size="small"
-                      aria-label={`${row.label} 规则条目占比`}
-                    />
-                    <Typography.Text type="tertiary" size="small">
-                      {formatNumber(row.entries)} 条规则
-                    </Typography.Text>
+        <Tile className="snapshot-tile" aria-label="数据快照概览">
+          <div className="row-between snapshot-head">
+            <Tag type="green" size="sm">ATLAS SNAPSHOT</Tag>
+            <span className="cds--helper-text mono app-muted">meta@{meta.commitShort}</span>
+          </div>
+          <div className="snapshot-rows">
+            {snapshotRows.map((row) => (
+              <div key={row.kind} className="snapshot-row">
+                <KindIcon kind={row.kind} size="md" />
+                <div className="flex-1">
+                  <div className="row-between snapshot-row-head">
+                    <span className="cds--heading-01">{row.label}</span>
+                    <span className="cds--helper-text app-muted">{formatNumber(row.count)} 个集合</span>
                   </div>
-                </Space>
-              ))}
-              <Divider style={{ margin: 0 }} />
-              <div className="row-between" style={{ width: '100%' }}>
-                <Typography.Text type="secondary">规则条目合计</Typography.Text>
-                <Typography.Title heading={4} style={{ margin: 0 }}>
-                  {formatNumber(entries.all)}
-                </Typography.Title>
+                  <ProgressBar
+                    label={`${row.label} 规则条目占比`}
+                    hideLabel
+                    value={entries.all ? (row.entries / entries.all) * 100 : 0}
+                    max={100}
+                    size="small"
+                    className="snapshot-progress"
+                  />
+                  <span className="cds--helper-text app-muted">{formatNumber(row.entries)} 条规则</span>
+                </div>
               </div>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
+            ))}
+          </div>
+          <hr className="app-divider" />
+          <div className="row-between snapshot-total">
+            <span className="cds--body-01 app-secondary">规则条目合计</span>
+            <strong className="cds--heading-04 snapshot-total-value">{formatNumber(entries.all)}</strong>
+          </div>
+        </Tile>
+      </section>
 
       {/* ------------------------------ Stats ------------------------------ */}
-      <Row gutter={[16, 16]} aria-label="数据概览">
+      <section className="stats-grid" aria-label="数据概览">
         {statCards.map((item) => {
           const Icon = item.icon;
           return (
-            <Col key={item.key} xs={12} lg={6}>
-              <Card bordered style={{ height: '100%' }}>
-                <Space align="center" spacing={12} style={{ width: '100%' }}>
-                  <Avatar shape="square" color={item.color} size="default">
-                    <Icon />
-                  </Avatar>
-                  <Space vertical align="start" spacing={0} style={{ minWidth: 0 }}>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.label}
-                    </Typography.Text>
-                    <Typography.Title heading={3} style={{ margin: 0 }}>
-                      {item.value}
-                    </Typography.Title>
-                    <Typography.Text type="tertiary" size="small">
-                      {item.note}
-                    </Typography.Text>
-                  </Space>
-                </Space>
-              </Card>
-            </Col>
+            <Tile key={item.key} className="stat-tile">
+              <span className={`icon-tile icon-tile--${item.tone}`} aria-hidden="true">
+                <Icon size={20} />
+              </span>
+              <div className="stat-tile-copy">
+                <span className="cds--label-01 app-muted">{item.label}</span>
+                <strong className="cds--heading-04 stat-value">{item.value}</strong>
+                <span className="cds--helper-text app-muted">{item.note}</span>
+              </div>
+            </Tile>
           );
         })}
-      </Row>
+      </section>
 
       {/* ------------------------------ Kinds ------------------------------ */}
-      <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-        <div className="row-between" style={{ alignItems: 'flex-end' }}>
-          <Space vertical align="start" spacing={4}>
-            <Typography.Text type="tertiary" size="small" strong>
-              COLLECTIONS
-            </Typography.Text>
-            <Typography.Title heading={2} style={{ margin: 0 }}>
-              三种集合，一张地图
-            </Typography.Title>
-          </Space>
-          <Typography.Paragraph type="secondary" style={{ maxWidth: 520, margin: 0 }}>
+      <section className="home-section">
+        <div className="section-head">
+          <div>
+            <span className="cds--label-01 app-muted section-eyebrow">COLLECTIONS</span>
+            <h2 className="cds--heading-04 section-title">三种集合，一张地图</h2>
+          </div>
+          <p className="cds--body-01 app-secondary section-intro">
             按匹配对象划分的三大规则集合，每一类都提供标准版与按需加载的验证索引，方便快速定位与核对。
-          </Typography.Paragraph>
+          </p>
         </div>
 
-        <Row gutter={[16, 16]}>
+        <div className="kind-grid">
           {TYPE_CARDS.map((card) => {
             const kindMeta = KIND_META[card.kind];
             const collectionCount = counts[card.kind];
@@ -400,313 +340,216 @@ export function HomePage() {
                   ? `标准版 ${formatNumber(counts.geoipFull)} · Lite ${counts.geoipLite}`
                   : '每个 AS 一个独立集合';
             return (
-              <Col key={card.kind} xs={24} md={8}>
-                <Card
-                  bordered
-                  style={{ height: '100%' }}
-                  footerLine
-                  footer={
-                    <Button
-                      theme="borderless"
-                      type="primary"
-                      block
-                      icon={<IconArrowRight />}
-                      iconPosition="right"
-                      onClick={() => navigate(`/collections?tab=${card.kind}`)}
-                    >
-                      浏览全部 {kindMeta.label}
-                    </Button>
-                  }
-                >
-                  <Space vertical align="start" spacing={12} style={{ width: '100%' }}>
-                    <div className="row-between" style={{ width: '100%' }}>
-                      <KindIcon kind={card.kind} size="lg" />
-                      <Space vertical align="end" spacing={0}>
-                        <Typography.Title heading={3} style={{ margin: 0 }}>
-                          {formatNumber(collectionCount)}
-                        </Typography.Title>
-                        <Typography.Text type="tertiary" size="small">
-                          个集合
-                        </Typography.Text>
-                      </Space>
+              <Tile key={card.kind} className="kind-card">
+                <div className="kind-card-body">
+                  <div className="row-between">
+                    <KindIcon kind={card.kind} size="lg" />
+                    <div className="kind-card-count">
+                      <strong className="cds--heading-04">{formatNumber(collectionCount)}</strong>
+                      <span className="cds--helper-text app-muted">个集合</span>
                     </div>
-                    <Typography.Title heading={4} style={{ margin: 0 }}>
-                      {card.title}
-                    </Typography.Title>
-                    <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-                      {card.desc}
-                    </Typography.Paragraph>
-                    <Space wrap align="center" spacing={8}>
-                      <Tag color="grey" type="light" size="small" prefixIcon={<IconOrderedList size="small" />}>
-                        {formatNumber(entryCount)} 条规则
-                      </Tag>
-                      <Typography.Text type="tertiary" size="small">
-                        {fab}
-                      </Typography.Text>
-                    </Space>
-                    <Space wrap spacing={8}>
-                      {card.examples.map((example) => (
-                        <Button
-                          key={example.label}
-                          theme="light"
-                          type="tertiary"
-                          size="small"
-                          className="mono"
-                          onClick={() => example.id && openCollection(example.id)}
-                        >
-                          {example.label}
-                        </Button>
-                      ))}
-                    </Space>
-                  </Space>
-                </Card>
-              </Col>
+                  </div>
+                  <h3 className="cds--heading-03 kind-card-title">{card.title}</h3>
+                  <p className="cds--body-01 app-secondary kind-card-desc">{card.desc}</p>
+                  <div className="kind-card-meta">
+                    <Tag type="gray" size="sm" renderIcon={List}>
+                      {formatNumber(entryCount)} 条规则
+                    </Tag>
+                    <span className="cds--helper-text app-muted">{fab}</span>
+                  </div>
+                  <div className="kind-card-examples">
+                    {card.examples.map((example) => (
+                      <Button
+                        key={example.label}
+                        kind="tertiary"
+                        size="sm"
+                        className="mono"
+                        onClick={() => example.id && openCollection(example.id)}
+                      >
+                        {example.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div className="kind-card-footer">
+                  <Button
+                    kind="tertiary"
+                    size="sm"
+                    renderIcon={ArrowRight}
+                    className="kind-card-browse"
+                    onClick={() => navigate(`/collections?tab=${card.kind}`)}
+                  >
+                    浏览全部 {kindMeta.label}
+                  </Button>
+                </div>
+              </Tile>
             );
           })}
-        </Row>
-      </Space>
+        </div>
+      </section>
 
       {/* ------------------------------ Hot + Composition ------------------------------ */}
-      <Row gutter={[24, 24]}>
-        <Col xs={24} lg={14}>
-          <Card
-            style={{ height: '100%' }}
-            title={
-              <Space vertical align="start" spacing={2}>
-                <Space align="center" spacing={4}>
-                  <IconBolt size="small" style={{ color: 'var(--semi-color-warning)' }} />
-                  <Typography.Text type="tertiary" size="small" strong>
-                    POPULAR SETS
-                  </Typography.Text>
-                </Space>
-                <Typography.Title heading={4} style={{ margin: 0 }}>
-                  收录最多的集合
-                </Typography.Title>
-              </Space>
-            }
-            footer={
-              <div className="row-between" style={{ width: '100%' }}>
-                <Typography.Text type="tertiary" size="small">
-                  当前共 {formatNumber(hotTotalCollections)} 个 {KIND_META[hotTab].label} 集合
-                </Typography.Text>
-                <Button
-                  theme="borderless"
-                  type="primary"
-                  size="small"
-                  icon={<IconArrowRight />}
-                  iconPosition="right"
-                  onClick={() => navigate(`/collections?tab=${hotTab}`)}
-                >
-                  查看全部
-                </Button>
-              </div>
-            }
-          >
-            <div style={{ marginBottom: 8 }}>
-              <RadioGroup
+      <section className="hot-grid">
+        <Tile className="hot-tile">
+          <div className="card-head">
+            <span className="inline-row section-eyebrow-row">
+              <Flash size={16} className="app-icon-warning" aria-hidden="true" />
+              <span className="cds--label-01 app-muted section-eyebrow">POPULAR SETS</span>
+            </span>
+            <h2 className="cds--heading-03 card-title">收录最多的集合</h2>
+          </div>
+          <div className="hot-switcher">
+            <ContentSwitcher
+              size="sm"
+              selectedIndex={HOT_TABS.indexOf(hotTab)}
+              onChange={({ index }) => setHotTab(HOT_TABS[index ?? 0])}
+            >
+              <Switch name="geosite" text="GeoSite" />
+              <Switch name="geoip" text="GeoIP" />
+              <Switch name="asn" text="ASN" />
+            </ContentSwitcher>
+          </div>
+          <div className="hot-list">
+            {hotRows.map((row, index) => (
+              <button
                 type="button"
-                buttonSize="small"
-                aria-label="热门集合类型"
-                value={hotTab}
-                onChange={(event) => setHotTab(event.target.value as CollectionKind)}
-                options={[
-                  { value: 'geosite', label: KIND_META.geosite.label },
-                  { value: 'geoip', label: KIND_META.geoip.label },
-                  { value: 'asn', label: KIND_META.asn.label },
-                ]}
+                key={row.id}
+                className="hot-row row-clickable"
+                onClick={() => openCollection(row.id)}
+              >
+                <span className={`mono hot-rank ${index < 3 ? 'hot-rank--top' : ''}`}>
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="hot-main">
+                  <span className="inline-row hot-name-row">
+                    <span className="mono hot-name">{row.name}</span>
+                    <span className="cds--helper-text app-muted hot-title">{row.title}</span>
+                  </span>
+                  <span className="cds--helper-text app-muted hot-sub">{row.sub}</span>
+                </span>
+                <span className="hot-meta">
+                  <strong className="hot-count">{formatNumber(row.count)}</strong>
+                  <span className="cds--helper-text app-muted">条规则</span>
+                </span>
+                <ArrowRight size={16} className="app-icon-muted hot-arrow" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <div className="card-footer row-between hot-footer">
+            <span className="cds--helper-text app-muted">
+              当前共 {formatNumber(hotTotalCollections)} 个 {KIND_META[hotTab].label} 集合
+            </span>
+            <Button
+              kind="ghost"
+              size="sm"
+              renderIcon={ArrowRight}
+              onClick={() => navigate(`/collections?tab=${hotTab}`)}
+            >
+              查看全部
+            </Button>
+          </div>
+        </Tile>
+
+        <Tile className="composition-tile">
+          <div className="card-head">
+            <span className="cds--label-01 app-muted section-eyebrow">COMPOSITION</span>
+            <h2 className="cds--heading-03 card-title">集合构成</h2>
+          </div>
+          <div className="composition-total">
+            <strong className="cds--heading-03">{formatCompact(entries.all)}</strong>
+            <span className="cds--helper-text app-muted">规则条目合计</span>
+          </div>
+          <div className="composition-bar" role="img" aria-label="规则条目构成">
+            {entryShares.map((item) => (
+              <span
+                key={item.key}
+                className="composition-seg"
+                style={{ width: `${item.share}%`, backgroundColor: item.color }}
               />
+            ))}
+          </div>
+          <div className="composition-legend">
+            {entryShares.map((item) => (
+              <div key={item.key} className="row-between composition-legend-row">
+                <span className="inline-row">
+                  <span
+                    className="composition-dot"
+                    style={{ backgroundColor: item.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="cds--body-01">{item.label}</span>
+                </span>
+                <span className="inline-row composition-legend-value">
+                  <strong>{formatCompact(item.value)}</strong>
+                  <span className="cds--helper-text app-muted">{percent(item.value, entries.all)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <hr className="app-divider" />
+          <div className="composition-attrs">
+            <span className="cds--heading-01">GeoSite 属性子集</span>
+            <span className="cds--helper-text app-muted">@ 后缀表示只保留某一类网络环境或用途的规则</span>
+            <div className="composition-attr-buttons">
+              {meta.attrs.map((attr) => (
+                <Button
+                  key={attr.key}
+                  kind="tertiary"
+                  size="sm"
+                  onClick={() => navigate(`/collections?tab=geosite&attr=${encodeURIComponent(attr.key)}`)}
+                >
+                  <span className="mono">@{attr.key}</span>
+                  <span className="cds--helper-text app-muted composition-attr-count">
+                    {formatNumber(attr.collections)} 个集合
+                  </span>
+                </Button>
+              ))}
             </div>
-            <List
-              split={false}
-              dataSource={hotRows}
-              renderItem={(row, index) => (
-                <List.Item
-                  className="row-clickable"
-                  style={{ padding: '10px 8px', borderRadius: 'var(--semi-border-radius-small)' }}
-                  onClick={() => openCollection(row.id)}
-                  header={
-                    <Typography.Text
-                      type={index !== undefined && index < 3 ? 'primary' : 'tertiary'}
-                      strong={index !== undefined && index < 3}
-                      className="mono"
-                      style={{ width: 24 }}
-                    >
-                      {String((index ?? 0) + 1).padStart(2, '0')}
-                    </Typography.Text>
-                  }
-                  main={
-                    <div style={{ minWidth: 0 }}>
-                      <Space align="center" spacing={8} wrap>
-                        <Button
-                          theme="borderless"
-                          type="primary"
-                          size="small"
-                          className="mono"
-                          style={{ padding: 0, height: 'auto' }}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openCollection(row.id);
-                          }}
-                        >
-                          {row.name}
-                        </Button>
-                        <Typography.Text type="secondary" size="small">
-                          {row.title}
-                        </Typography.Text>
-                      </Space>
-                      <div>
-                        <Typography.Text type="tertiary" size="small">
-                          {row.sub}
-                        </Typography.Text>
-                      </div>
-                    </div>
-                  }
-                  extra={
-                    <Space align="center" spacing={8}>
-                      <Space vertical align="end" spacing={0}>
-                        <Typography.Text strong>{formatNumber(row.count)}</Typography.Text>
-                        <Typography.Text type="tertiary" size="small">
-                          条规则
-                        </Typography.Text>
-                      </Space>
-                      <IconArrowRight style={{ color: 'var(--semi-color-text-3)' }} />
-                    </Space>
-                  }
-                />
-              )}
-            />
-          </Card>
-        </Col>
-
-        <Col xs={24} lg={10}>
-          <Card
-            style={{ height: '100%' }}
-            title={
-              <Space vertical align="start" spacing={2}>
-                <Typography.Text type="tertiary" size="small" strong>
-                  COMPOSITION
-                </Typography.Text>
-                <Typography.Title heading={4} style={{ margin: 0 }}>
-                  集合构成
-                </Typography.Title>
-              </Space>
-            }
-          >
-            <Space vertical align="start" spacing={16} style={{ width: '100%' }}>
-              <Space vertical align="start" spacing={2}>
-                <Typography.Title heading={3} style={{ margin: 0 }}>
-                  {formatCompact(entries.all)}
-                </Typography.Title>
-                <Typography.Text type="tertiary" size="small">
-                  规则条目合计
-                </Typography.Text>
-              </Space>
-
-              <Progress
-                percent={100}
-                showInfo={false}
-                size="large"
-                stroke={entryShares.map((item) => ({ percent: item.end, color: item.color }))}
-                aria-label="规则条目构成"
-                style={{ width: '100%' }}
-              />
-
-              <Space vertical align="start" spacing={8} style={{ width: '100%' }}>
-                {entryShares.map((item) => (
-                  <div key={item.key} className="row-between" style={{ width: '100%', flexWrap: 'nowrap' }}>
-                    <Space align="center" spacing={8}>
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          display: 'inline-block',
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          backgroundColor: KIND_DOT_COLOR[item.key],
-                        }}
-                      />
-                      <Typography.Text>{item.label}</Typography.Text>
-                    </Space>
-                    <Space align="center" spacing={8}>
-                      <Typography.Text strong>{formatCompact(item.value)}</Typography.Text>
-                      <Typography.Text type="tertiary" size="small">
-                        {percent(item.value, entries.all)}
-                      </Typography.Text>
-                    </Space>
-                  </div>
-                ))}
-              </Space>
-
-              <Divider style={{ margin: 0 }} />
-
-              <Space vertical align="start" spacing={8} style={{ width: '100%' }}>
-                <Typography.Text strong>GeoSite 属性子集</Typography.Text>
-                <Typography.Text type="tertiary" size="small">
-                  @ 后缀表示只保留某一类网络环境或用途的规则
-                </Typography.Text>
-                <Space wrap spacing={8}>
-                  {meta.attrs.map((attr) => (
-                    <Button
-                      key={attr.key}
-                      theme="light"
-                      type="tertiary"
-                      size="small"
-                      onClick={() => navigate(`/collections?tab=geosite&attr=${encodeURIComponent(attr.key)}`)}
-                    >
-                      <span className="mono">@{attr.key}</span>
-                      <Typography.Text type="tertiary" size="small" style={{ marginLeft: 6 }}>
-                        {formatNumber(attr.collections)} 个集合
-                      </Typography.Text>
-                    </Button>
-                  ))}
-                </Space>
-              </Space>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
+          </div>
+        </Tile>
+      </section>
 
       {/* ------------------------------ CTA ------------------------------ */}
-      <Card shadows="hover" bodyStyle={{ padding: 32 }}>
-        <Space vertical align="start" spacing={24} style={{ width: '100%' }}>
-          <Row gutter={[24, 16]} align="middle" style={{ width: '100%' }}>
-            <Col xs={24} lg={14}>
-              <Space vertical align="start" spacing={8}>
-                <Typography.Text type="primary" size="small" strong>
-                  VERIFIER
-                </Typography.Text>
-                <Typography.Title heading={2} style={{ margin: 0 }}>
-                  它到底在不在里面？
-                </Typography.Title>
-                <Typography.Paragraph type="secondary" style={{ margin: 0, maxWidth: 640 }}>
-                  输入一个域名、IP、CIDR 网段或 AS 号，匹配引擎会遍历全部集合，告诉你命中了哪些集合，以及命中的是哪一条规则。
-                </Typography.Paragraph>
-              </Space>
-            </Col>
-            <Col xs={24} lg={10}>
-              <div className="cta-actions">
-                <Button
-                  theme="solid"
-                  type="primary"
-                  size="large"
-                  icon={<IconSearch />}
-                  onClick={() => navigate('/check')}
-                >
-                  打开包含验证
-                </Button>
-              </div>
-            </Col>
-          </Row>
-
-          <Divider style={{ margin: 0 }} />
-
-          <Steps type="basic" current={-1} aria-label="包含验证步骤">
-            <Steps.Step title="输入目标" description="域名、IP、CIDR 或 AS 号，自动识别并归一化。" />
-            <Steps.Step title="本地匹配" description="浏览器内构建索引，逐条核对包含关系。" />
-            <Steps.Step title="查看结果" description="分组展示命中规则，一键查看集合详情。" />
-          </Steps>
-        </Space>
-      </Card>
+      <Tile className="cta-tile">
+        <div className="cta-top">
+          <div className="cta-copy">
+            <span className="cds--label-01 cta-eyebrow">VERIFIER</span>
+            <h2 className="cds--heading-04 cta-title">它到底在不在里面？</h2>
+            <p className="cds--body-01 app-secondary cta-desc">
+              输入一个域名、IP、CIDR 网段或 AS 号，匹配引擎会遍历全部集合，告诉你命中了哪些集合，以及命中的是哪一条规则。
+            </p>
+          </div>
+          <div className="cta-actions">
+            <Button kind="primary" size="lg" renderIcon={Search} onClick={() => navigate('/check')}>
+              打开包含验证
+            </Button>
+          </div>
+        </div>
+        <hr className="app-divider" />
+        <ol className="cta-steps" aria-label="包含验证步骤">
+          <li className="cta-step">
+            <span className="cta-step-num">1</span>
+            <div>
+              <h3 className="cds--heading-01">输入目标</h3>
+              <p className="cds--helper-text app-muted">域名、IP、CIDR 或 AS 号，自动识别并归一化。</p>
+            </div>
+          </li>
+          <li className="cta-step">
+            <span className="cta-step-num">2</span>
+            <div>
+              <h3 className="cds--heading-01">本地匹配</h3>
+              <p className="cds--helper-text app-muted">浏览器内构建索引，逐条核对包含关系。</p>
+            </div>
+          </li>
+          <li className="cta-step">
+            <span className="cta-step-num">3</span>
+            <div>
+              <h3 className="cds--heading-01">查看结果</h3>
+              <p className="cds--helper-text app-muted">分组展示命中规则，一键查看集合详情。</p>
+            </div>
+          </li>
+        </ol>
+      </Tile>
     </div>
   );
 }

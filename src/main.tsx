@@ -1,8 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-// Semi Design ships per-component styles (plus design tokens) through its ES modules,
-// so only our minimal layout glue needs to be imported here.
+// IBM Carbon Design System (compiled from SCSS with self-hosted fonts disabled)
+// plus our small layout glue stylesheet.
+import './styles/index.scss';
 import './styles/app.css';
 import App from './App';
 import { AppProvider } from './context/AppContext';

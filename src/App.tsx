@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Banner, Button, Card, Empty, Layout, LocaleProvider, Space, Spin, Typography } from '@douyinfe/semi-ui';
-import zhCN from '@douyinfe/semi-ui/lib/es/locale/source/zh_CN';
-import { IconRefresh } from '@douyinfe/semi-icons';
+import { Button, InlineNotification, Loading, Theme, Tile } from '@carbon/react';
+import { ArrowLeft, Renew, Search } from '@carbon/icons-react';
 import { AppFooter } from './components/AppFooter';
 import { AppHeader } from './components/AppHeader';
 import { CollectionDetailDrawer } from './components/CollectionDetailDrawer';
@@ -23,69 +22,39 @@ function ScrollToTop() {
 
 function BootScreen() {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        boxSizing: 'border-box',
-      }}
-    >
-      <Card bordered style={{ width: '100%', maxWidth: 420 }}>
-        <Space vertical align="center" spacing={16} style={{ width: '100%' }}>
-          <LogoMark size={52} />
-          <Typography.Title heading={3} style={{ margin: 0 }}>
-            Meta Rules Atlas
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" style={{ textAlign: 'center' }}>
-            正在加载规则集合目录…
-          </Typography.Paragraph>
-          <Spin size="large" />
-          <Typography.Text type="tertiary" size="small">
-            首次加载约 500 KB，之后将被浏览器缓存
-          </Typography.Text>
-        </Space>
-      </Card>
+    <div className="boot-screen">
+      <Tile className="boot-card">
+        <LogoMark size={52} />
+        <h1 className="cds--heading-03 boot-title">Meta Rules Atlas</h1>
+        <p className="cds--body-01 app-muted boot-copy">正在加载规则集合目录…</p>
+        <Loading active description="加载中" withOverlay={false} />
+        <span className="cds--label-01 app-muted boot-note">首次加载约 500 KB，之后将被浏览器缓存</span>
+      </Tile>
     </div>
   );
 }
 
 function BootError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        boxSizing: 'border-box',
-      }}
-    >
-      <Card bordered style={{ width: '100%', maxWidth: 480 }}>
-        <Space vertical align="center" spacing={16} style={{ width: '100%' }}>
-          <LogoMark size={52} />
-          <Typography.Title heading={3} style={{ margin: 0 }}>
-            目录数据加载失败
-          </Typography.Title>
-          <Banner
-            type="danger"
-            fullMode={false}
-            bordered
-            closeIcon={null}
-            description={message}
-            style={{ width: '100%' }}
-          />
-          <Button theme="solid" type="primary" size="large" icon={<IconRefresh />} onClick={onRetry}>
-            重新加载
-          </Button>
-          <Typography.Text type="tertiary" size="small" style={{ textAlign: 'center' }}>
-            如果问题持续出现，请确认部署产物中包含 /data/catalog.json。
-          </Typography.Text>
-        </Space>
-      </Card>
+    <div className="boot-screen">
+      <Tile className="boot-card boot-card--wide">
+        <LogoMark size={52} />
+        <h1 className="cds--heading-03 boot-title">目录数据加载失败</h1>
+        <InlineNotification
+          kind="error"
+          title="加载出错"
+          subtitle={message}
+          lowContrast
+          hideCloseButton
+          className="boot-notification"
+        />
+        <Button kind="primary" size="lg" renderIcon={Renew} onClick={onRetry}>
+          重新加载
+        </Button>
+        <p className="cds--helper-text app-muted boot-note">
+          如果问题持续出现，请确认部署产物中包含 /data/catalog.json。
+        </p>
+      </Tile>
     </div>
   );
 }
@@ -94,21 +63,21 @@ function NotFoundPage() {
   const navigate = useNavigate();
   return (
     <div className="page">
-      <Card bordered>
-        <Empty
-          title="404 · 这条规则似乎不存在"
-          description="你访问的页面没有找到。可以回到总览，或直接使用包含验证查询域名、IP 与 ASN。"
-        >
-          <Space spacing={12} wrap>
-            <Button theme="solid" type="primary" onClick={() => navigate('/')}>
-              返回总览
-            </Button>
-            <Button theme="outline" type="tertiary" onClick={() => navigate('/check')}>
-              打开包含验证
-            </Button>
-          </Space>
-        </Empty>
-      </Card>
+      <Tile className="empty-panel notfound-panel">
+        <span className="notfound-code">404</span>
+        <h1 className="cds--heading-04 notfound-title">这条规则似乎不存在</h1>
+        <p className="cds--body-01 app-muted notfound-copy">
+          你访问的页面没有找到。可以回到总览，或直接使用包含验证查询域名、IP 与 ASN。
+        </p>
+        <div className="inline-row notfound-actions">
+          <Button kind="primary" renderIcon={ArrowLeft} onClick={() => navigate('/')}>
+            返回总览
+          </Button>
+          <Button kind="tertiary" renderIcon={Search} onClick={() => navigate('/check')}>
+            打开包含验证
+          </Button>
+        </div>
+      </Tile>
     </div>
   );
 }
@@ -118,19 +87,10 @@ function AppShell() {
   if (status === 'loading') return <BootScreen />;
   if (status === 'error') return <BootError message={error || '未知错误'} onRetry={retry} />;
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <div className="app-shell">
       <ScrollToTop />
-      <Layout.Header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-          backgroundColor: 'var(--semi-color-bg-1)',
-        }}
-      >
-        <AppHeader />
-      </Layout.Header>
-      <Layout.Content className="app-main">
+      <AppHeader />
+      <main id="main-content" className="app-main" tabIndex={-1}>
         <div className="app-container">
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -141,19 +101,17 @@ function AppShell() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>
-      </Layout.Content>
-      <Layout.Footer>
-        <AppFooter />
-      </Layout.Footer>
+      </main>
+      <AppFooter />
       <CollectionDetailDrawer />
-    </Layout>
+    </div>
   );
 }
 
 export default function App() {
   return (
-    <LocaleProvider locale={zhCN}>
+    <Theme theme="white" className="app-root">
       <AppShell />
-    </LocaleProvider>
+    </Theme>
   );
 }
