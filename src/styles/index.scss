@@ -1,5 +1,8 @@
 // IBM Carbon Design System styles. Font faces are self-hosted in app.css
 // (the precompiled Carbon CSS would otherwise pull IBM Plex from a CDN).
-@use '@carbon/react' with (
+@use '@carbon/react' as carbon with (
   $css--font-face: false
 );
+
+// Emit Carbon type utility classes (.cds--type-heading-04, .cds--type-body-01, …).
+@include carbon.type-classes;

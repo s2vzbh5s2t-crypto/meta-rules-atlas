@@ -176,10 +176,10 @@ function ProgressRow({
         {icon}
       </span>
       <div className="flex-1">
-        <span className="cds--heading-01 progress-row-label">{label}</span>
-        <span className="cds--helper-text app-muted mono progress-row-file">{file}</span>
+        <span className="cds--type-heading-01 progress-row-label">{label}</span>
+        <span className="cds--type-helper-text-01 app-muted mono progress-row-file">{file}</span>
       </div>
-      <span className={`cds--helper-text progress-row-state progress-row-state--${stateType}`}>{stateText}</span>
+      <span className={`cds--type-helper-text-01 progress-row-state progress-row-state--${stateType}`}>{stateText}</span>
     </div>
   );
 }
@@ -215,8 +215,8 @@ function ProgressPanel({
         <div className="inline-row checker-loading-head">
           <InlineLoading status="active" iconDescription="加载中" description="" className="checker-spinner" />
           <div className="flex-1">
-            <h3 className="cds--heading-03">正在本地匹配索引</h3>
-            <p className="cds--body-01 app-secondary">
+            <h3 className="cds--type-heading-03">正在本地匹配索引</h3>
+            <p className="cds--type-body-01 app-secondary">
               目标 <code className="inline-code">{query.value}</code> ·
               首次验证需要下载并构建索引，之后会缓存在浏览器内，速度会快很多。
             </p>
@@ -519,7 +519,7 @@ export function CheckPage() {
       <div className="inline-row checker-history">
         <span className="inline-row checker-history-label">
           <Time size={16} className="app-icon-muted" aria-hidden="true" />
-          <span className="cds--helper-text app-muted">最近验证</span>
+          <span className="cds--type-helper-text-01 app-muted">最近验证</span>
         </span>
         {history.map((item) => (
           <Button
@@ -529,7 +529,7 @@ export function CheckPage() {
             onClick={() => chooseExample(item.q)}
           >
             <span className="mono">{item.q}</span>
-            <span className="cds--helper-text app-muted checker-history-type">
+            <span className="cds--type-helper-text-01 app-muted checker-history-type">
               {item.type === 'domain' ? '域名' : item.type === 'ip' ? 'IP' : 'ASN'}
             </span>
           </Button>
@@ -550,7 +550,7 @@ export function CheckPage() {
           className="checker-notification"
         />
         <div className="inline-row checker-sample-row">
-          <span className="cds--helper-text app-muted">可以试试：</span>
+          <span className="cds--type-helper-text-01 app-muted">可以试试：</span>
           {SAMPLES.map((sample) => (
             <Button
               key={sample}
@@ -576,8 +576,8 @@ export function CheckPage() {
             <div className="inline-row checker-loading-head">
               <InlineLoading status="active" iconDescription="加载中" description="" className="checker-spinner" />
               <div className="flex-1">
-                <h3 className="cds--heading-03">正在加载 ASN 目录</h3>
-                <p className="cds--body-01 app-secondary">首次查询需加载约 1.2 MB 的 ASN 目录。</p>
+                <h3 className="cds--type-heading-03">正在加载 ASN 目录</h3>
+                <p className="cds--type-body-01 app-secondary">首次查询需加载约 1.2 MB 的 ASN 目录。</p>
               </div>
             </div>
             <ProgressRow
@@ -621,10 +621,10 @@ export function CheckPage() {
                 <CheckmarkFilled size={20} />
               </span>
               <div>
-                <h3 className="cds--heading-03 checker-result-title">
+                <h3 className="cds--type-heading-03 checker-result-title">
                   <span className="mono">{asnRow.name}</span> 拥有独立的网段集合
                 </h3>
-                <p className="cds--body-01 app-secondary checker-result-desc">
+                <p className="cds--type-body-01 app-secondary checker-result-desc">
                   共收录 <strong>{formatNumber(asnRow.count)}</strong> 条 CIDR 网段
                 </p>
               </div>
@@ -644,10 +644,10 @@ export function CheckPage() {
               <SearchIcon size={20} />
             </span>
             <div>
-              <h3 className="cds--heading-03 checker-result-title">
+              <h3 className="cds--type-heading-03 checker-result-title">
                 ASN 目录中没有 <span className="mono">{query.value}</span>
               </h3>
-              <p className="cds--body-01 app-secondary checker-result-desc">
+              <p className="cds--type-body-01 app-secondary checker-result-desc">
                 当前快照的 {formatNumber(meta.counts.asn)} 个 ASN 集合均未匹配该编号。
               </p>
             </div>
@@ -655,7 +655,7 @@ export function CheckPage() {
         </Tile>
         {nearest.length > 0 && (
           <div className="inline-row checker-sample-row">
-            <span className="cds--body-01 app-secondary">编号最接近的已有集合：</span>
+            <span className="cds--type-body-01 app-secondary">编号最接近的已有集合：</span>
             {nearest.map((num) => (
               <Button
                 key={num}
@@ -748,7 +748,7 @@ export function CheckPage() {
                 {total > 0 ? <CheckmarkFilled size={20} /> : <SearchIcon size={20} />}
               </span>
               <div>
-                <h3 className="cds--heading-03 checker-result-title">
+                <h3 className="cds--type-heading-03 checker-result-title">
                   {total > 0 ? (
                     <>
                       <span className="mono">{queryLabel}</span> 命中{' '}
@@ -761,7 +761,7 @@ export function CheckPage() {
                   )}
                 </h3>
                 {asnSkipped && (
-                  <p className="cds--body-01 app-secondary checker-result-desc">本次未检查 ASN 集合</p>
+                  <p className="cds--type-body-01 app-secondary checker-result-desc">本次未检查 ASN 集合</p>
                 )}
               </div>
             </div>
@@ -779,8 +779,8 @@ export function CheckPage() {
         {total === 0 ? (
           <Tile className="checker-panel">
             <div className="empty-state">
-              <h3 className="cds--heading-02">没有集合收录这个目标</h3>
-              <p className="cds--body-01 app-muted empty-state-copy">
+              <h3 className="cds--type-heading-02">没有集合收录这个目标</h3>
+              <p className="cds--type-body-01 app-muted empty-state-copy">
                 {isDomain ? '可以尝试去掉子域，或切换输入类型。' : '可以切换输入类型或试试示例。'}
               </p>
               <div className="inline-row empty-state-actions">
@@ -865,8 +865,8 @@ export function CheckPage() {
 
               {filteredHits.length === 0 ? (
                 <div className="empty-state">
-                  <h3 className="cds--heading-02">没有满足筛选条件的命中</h3>
-                  <p className="cds--body-01 app-muted empty-state-copy">试试清空结果内搜索或切换命中类型。</p>
+                  <h3 className="cds--type-heading-02">没有满足筛选条件的命中</h3>
+                  <p className="cds--type-body-01 app-muted empty-state-copy">试试清空结果内搜索或切换命中类型。</p>
                   <div className="inline-row empty-state-actions">
                     <Button
                       size="sm"
@@ -887,7 +887,7 @@ export function CheckPage() {
                       <li key={hit.key}>
                         <button
                           type="button"
-                          className="hit-row row-clickable"
+                          className="hit-row"
                           aria-label={`查看集合 ${hit.name} 的详情`}
                           onClick={() => openCollection(hit.collectionId)}
                         >
@@ -901,14 +901,14 @@ export function CheckPage() {
                                 </Tag>
                               )}
                               {hit.title && hit.title.toLowerCase() !== hit.name.toLowerCase() && (
-                                <span className="cds--helper-text app-secondary">{hit.title}</span>
+                                <span className="cds--type-helper-text-01 app-secondary">{hit.title}</span>
                               )}
                               <AttrChips attrs={hit.attrs} size="sm" />
                             </span>
                             <span className="hit-rule-line">
-                              <span className="cds--helper-text app-muted">命中规则</span>
+                              <span className="cds--type-helper-text-01 app-muted">命中规则</span>
                               <code className="inline-code mono">{hit.rule}</code>
-                              <span className="cds--helper-text app-muted">{hit.detail}</span>
+                              <span className="cds--type-helper-text-01 app-muted">{hit.detail}</span>
                             </span>
                           </span>
                           <span className="inline-row hit-right">
@@ -933,7 +933,7 @@ export function CheckPage() {
                       >
                         显示更多（剩余 {formatNumber(filteredHits.length - visibleCount)} 条）
                       </Button>
-                      <span className="cds--helper-text app-muted">
+                      <span className="cds--type-helper-text-01 app-muted">
                         已显示 {formatNumber(Math.min(visibleCount, filteredHits.length))} / {formatNumber(filteredHits.length)} 条
                       </span>
                     </div>
@@ -956,10 +956,10 @@ export function CheckPage() {
   );
 
   return (
-    <div className="page">
+    <div className="page check-page">
       <header className="page-head-copy">
-        <h1 className="cds--heading-03 page-title">包含验证</h1>
-        <p className="cds--body-01 app-secondary page-desc">输入域名、IP / CIDR 或 ASN，查看收录它的规则集合。</p>
+        <h1 className="cds--type-heading-04 page-title">包含验证</h1>
+        <p className="cds--type-body-01 app-secondary page-desc">输入域名、IP / CIDR 或 ASN，查看收录它的规则集合。</p>
       </header>
 
       <Tile className="checker-panel checker-form-panel">
@@ -978,7 +978,7 @@ export function CheckPage() {
             </ContentSwitcher>
             <span className="inline-row checker-privacy">
               <Information size={16} className="app-icon-muted" aria-hidden="true" />
-              <span className="cds--helper-text app-muted">仅在浏览器本地查询</span>
+              <span className="cds--type-helper-text-01 app-muted">仅在浏览器本地查询</span>
             </span>
           </div>
 
@@ -1011,7 +1011,7 @@ export function CheckPage() {
 
             <div className="row-between checker-form-meta">
               <div className="inline-row checker-examples">
-                <span className="cds--helper-text app-muted">示例</span>
+                <span className="cds--type-helper-text-01 app-muted">示例</span>
                 {SAMPLES.map((sample) => (
                   <Button
                     key={sample}

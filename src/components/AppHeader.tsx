@@ -131,12 +131,12 @@ export function AppHeader() {
         <div className="app-sidenav-extra">
           {meta && (
             <div className="app-sidenav-snapshot">
-              <span className="cds--label-01">数据快照</span>
+              <span className="cds--type-label-01">数据快照</span>
               <div className="inline-row app-sidenav-snapshot-row">
                 <Tag type="blue" size="sm" renderIcon={Time}>
                   {formatDate(meta.generatedAt)}
                 </Tag>
-                <span className="cds--helper-text mono app-muted">
+                <span className="cds--type-helper-text-01 mono app-muted">
                   {meta.branch}@{meta.commitShort}
                 </span>
               </div>

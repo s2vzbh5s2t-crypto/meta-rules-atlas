@@ -16,7 +16,7 @@ export function AppFooter() {
               <LogoMark size={28} />
               <span className="footer-brand-name">Meta Rules Atlas</span>
             </div>
-            <p className="cds--helper-text app-muted footer-brand-copy">
+            <p className="cds--type-body-compact-01 app-muted footer-brand-copy">
               数据来自{' '}
               <Link
                 href="https://github.com/MetaCubeX/meta-rules-dat"
@@ -61,12 +61,12 @@ export function AppFooter() {
               {meta ? `快照 ${formatDate(meta.generatedAt)}` : '数据加载中…'}
             </Tag>
             {meta && (
-              <span className="cds--helper-text app-muted mono">
+              <span className="cds--type-helper-text-01 app-muted mono">
                 {meta.branch}@{meta.commitShort}
               </span>
             )}
           </div>
-          <span className="cds--helper-text app-muted">非官方第三方工具</span>
+          <span className="cds--type-helper-text-01 app-muted">非官方第三方工具</span>
         </div>
       </div>
     </footer>

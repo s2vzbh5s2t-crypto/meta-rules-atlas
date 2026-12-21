@@ -135,7 +135,7 @@ function Metric({
   return (
     <span className={`metric ${className ?? ''}`}>
       <strong className="metric-value">{value}</strong>
-      <span className="cds--helper-text app-muted">{label}</span>
+      <span className="cds--type-helper-text-01 app-muted">{label}</span>
     </span>
   );
 }
@@ -171,11 +171,11 @@ function CollectionRow({ collection, onOpen }: { collection: Collection; onOpen:
               <Tag type="magenta" size="sm">LITE</Tag>
             )}
             {title.toLowerCase() !== collection.name.toLowerCase() && (
-              <span className="cds--helper-text app-secondary">{title}</span>
+              <span className="cds--type-helper-text-01 app-secondary">{title}</span>
             )}
             <AttrChips attrs={collection.attrs} size="sm" />
           </span>
-          <span className="cds--helper-text app-muted result-sub">{subText}</span>
+          <span className="cds--type-helper-text-01 app-muted result-sub">{subText}</span>
         </span>
         <span className="result-metrics">
           <Metric value={formatNumber(collection.count)} label="条规则" />
@@ -204,9 +204,9 @@ function AsnRowItem({ row, onOpen }: { row: AsnRow; onOpen: (id: string) => void
         <span className="result-main">
           <span className="result-title-line">
             <span className="mono result-name">{row.name}</span>
-            <span className="cds--helper-text app-secondary">自治系统网段集合</span>
+            <span className="cds--type-helper-text-01 app-secondary">自治系统网段集合</span>
           </span>
-          <span className="cds--helper-text app-muted result-sub">CIDR 网段 · asn/{row.name}.list</span>
+          <span className="cds--type-helper-text-01 app-muted result-sub">CIDR 网段 · asn/{row.name}.list</span>
         </span>
         <span className="result-metrics">
           <Metric value={formatNumber(row.count)} label="条规则" />
@@ -430,8 +430,8 @@ export function CollectionsPage() {
   return (
     <div className="page collections-page">
       <header className="page-head-copy">
-        <h1 className="cds--heading-03 page-title">集合浏览</h1>
-        <p className="cds--body-01 app-secondary page-desc">浏览 GeoSite、GeoIP 与 ASN 规则集合，点击任意一项查看详情。</p>
+        <h1 className="cds--type-heading-04 page-title">集合浏览</h1>
+        <p className="cds--type-body-01 app-secondary page-desc">浏览 GeoSite、GeoIP 与 ASN 规则集合，点击任意一项查看详情。</p>
       </header>
 
       <div className="type-switcher-wrap">
@@ -471,7 +471,7 @@ export function CollectionsPage() {
         <div className="filter-bar">
           {tab !== 'asn' && (
             <div className="filter-field filter-field--variant">
-              <span className="cds--label-01 filter-label">版本</span>
+              <span className="cds--type-label-01 filter-label">版本</span>
               <ContentSwitcher
                 size="sm"
                 lowContrast
@@ -493,7 +493,6 @@ export function CollectionsPage() {
             <Select
               id="collections-group-filter"
               labelText="分组"
-              hideLabel
               size="sm"
               className="filter-select filter-select--group"
               value={group || ALL_VALUE}
@@ -511,7 +510,6 @@ export function CollectionsPage() {
             <Select
               id="collections-attr-filter"
               labelText="属性"
-              hideLabel
               size="sm"
               className="filter-select filter-select--attr"
               value={attr || ALL_VALUE}
@@ -533,7 +531,6 @@ export function CollectionsPage() {
           <Select
             id="collections-min-filter"
             labelText="条目数"
-            hideLabel
             size="sm"
             className="filter-select filter-select--min"
             value={min || ALL_VALUE}
@@ -549,7 +546,6 @@ export function CollectionsPage() {
           <Select
             id="collections-sort"
             labelText="排序"
-            hideLabel
             size="sm"
             className="filter-select filter-select--sort"
             value={sort}
@@ -573,7 +569,7 @@ export function CollectionsPage() {
           <div className="active-filters">
             <span className="inline-row active-filters-label">
               <Filter size={16} className="app-icon-muted" aria-hidden="true" />
-              <span className="cds--helper-text app-muted">当前筛选</span>
+              <span className="cds--type-helper-text-01 app-muted">当前筛选</span>
             </span>
             {activeChips.map((chip) => (
               <DismissibleTag
@@ -593,24 +589,16 @@ export function CollectionsPage() {
 
         <div className="browse-result-meta">
           {showSkeleton ? (
-            <span className="cds--body-01 app-muted">正在加载 ASN 目录…</span>
+            <span className="cds--type-body-01 app-muted">正在加载 ASN 目录…</span>
           ) : (
             <>
-              <span className="cds--body-01 app-secondary">
+              <span className="cds--type-body-01 app-secondary">
                 共 <strong>{formatNumber(totalRows)}</strong> 个集合
               </span>
               <span className="app-muted" aria-hidden="true">·</span>
-              <span className="cds--body-01 app-secondary">
+              <span className="cds--type-body-01 app-secondary">
                 合计 <strong>{formatNumber(listResult.totalEntries)}</strong> 条规则
               </span>
-              {totalRows > PAGE_SIZE && (
-                <>
-                  <span className="app-muted" aria-hidden="true">·</span>
-                  <span className="cds--body-01 app-secondary">
-                    第 {safePage} / {pageCount} 页
-                  </span>
-                </>
-              )}
             </>
           )}
         </div>
@@ -637,8 +625,8 @@ export function CollectionsPage() {
           </div>
         ) : totalRows === 0 ? (
           <div className="empty-state">
-            <h3 className="cds--heading-02">没有符合条件的集合</h3>
-            <p className="cds--body-01 app-muted">
+            <h3 className="cds--type-heading-02">没有符合条件的集合</h3>
+            <p className="cds--type-body-01 app-muted">
               {tab === 'asn' && q
                 ? `没有找到编号包含 “${q}” 的 AS 集合。`
                 : '试试调整关键词或减少筛选条件。'}
@@ -659,28 +647,24 @@ export function CollectionsPage() {
                   ))}
             </ul>
             {totalRows > PAGE_SIZE && (
-              <>
-                <hr className="app-divider" />
-                <div className="browse-pagination">
-                  <span className="cds--helper-text app-muted">共 {formatNumber(totalRows)} 条</span>
-                  <Pagination
-                    page={safePage}
-                    pageSize={PAGE_SIZE}
-                    pageSizes={[PAGE_SIZE]}
-                    totalItems={totalRows}
-                    size="sm"
-                    backwardText="上一页"
-                    forwardText="下一页"
-                    itemsPerPageText="每页条目数"
-                    itemRangeText={(minItem, maxItem, total) => `第 ${minItem}–${maxItem} 条，共 ${total} 条`}
-                    pageRangeText={(current, total) => `第 ${current} / ${total} 页`}
-                    onChange={({ page: next }) => {
-                      updateParams({ page: next > 1 ? String(next) : undefined }, false);
-                      document.querySelector('.browse-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }}
-                  />
-                </div>
-              </>
+              <div className="browse-pagination">
+                <Pagination
+                  page={safePage}
+                  pageSize={PAGE_SIZE}
+                  pageSizes={[PAGE_SIZE]}
+                  totalItems={totalRows}
+                  size="sm"
+                  backwardText="上一页"
+                  forwardText="下一页"
+                  itemsPerPageText="每页条目数"
+                  itemRangeText={(minItem, maxItem, total) => `第 ${minItem}–${maxItem} 条，共 ${total} 条`}
+                  pageRangeText={(current, total) => `第 ${current} / ${total} 页`}
+                  onChange={({ page: next }) => {
+                    updateParams({ page: next > 1 ? String(next) : undefined }, false);
+                    document.querySelector('.browse-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                />
+              </div>
             )}
           </>
         )}

@@ -125,9 +125,9 @@ function DrawerSection({
         <div className="drawer-section-heading">
           <div className="inline-row drawer-section-title-row">
             <span className="drawer-section-icon" aria-hidden="true">{icon}</span>
-            <h3 className="cds--heading-02 drawer-section-title">{title}</h3>
+            <h3 className="cds--type-heading-02 drawer-section-title">{title}</h3>
           </div>
-          <p className="cds--helper-text app-muted drawer-section-desc">{description}</p>
+          <p className="cds--type-helper-text-01 app-muted drawer-section-desc">{description}</p>
         </div>
         {action}
       </div>
@@ -328,13 +328,13 @@ export function CollectionDetailDrawer() {
           {fallbackLoading ? (
             <div className="drawer-empty-state">
               <Loading active description="正在读取 ASN 集合索引…" withOverlay={false} />
-              <h3 className="cds--heading-02">正在读取 ASN 集合索引…</h3>
-              <p className="cds--body-01 app-muted">ASN 目录约 8.4 万个集合，首次打开时按需加载。</p>
+              <h3 className="cds--type-heading-02">正在读取 ASN 集合索引…</h3>
+              <p className="cds--type-body-01 app-muted">ASN 目录约 8.4 万个集合，首次打开时按需加载。</p>
             </div>
           ) : (
             <div className="drawer-empty-state">
-              <h3 className="cds--heading-03">{asnFailed ? 'ASN 索引加载失败' : '未找到该集合'}</h3>
-              <p className="cds--body-01 app-muted">
+              <h3 className="cds--type-heading-03">{asnFailed ? 'ASN 索引加载失败' : '未找到该集合'}</h3>
+              <p className="cds--type-body-01 app-muted">
                 {asnFailed
                   ? '请检查网络后重试，或直接前往上游仓库查看。'
                   : `快照中不存在标识为 ${selectedId ?? ''} 的集合。`}
@@ -363,16 +363,16 @@ export function CollectionDetailDrawer() {
               <div className="drawer-hero-heading">
                 <div className="inline-row">
                   <KindIcon kind={collection.kind} size="md" />
-                  <h3 className="cds--heading-03 drawer-hero-title">{collectionTitle(collection)}</h3>
+                  <h3 className="cds--type-heading-03 drawer-hero-title">{collectionTitle(collection)}</h3>
                 </div>
-                <p className="cds--helper-text app-muted">
+                <p className="cds--type-helper-text-01 app-muted">
                   {collection.kind === 'asn' ? '自治系统网段集合' : collection.kind === 'geosite' ? '域名规则集合' : 'IP 网段集合'}
                 </p>
               </div>
               <CopyButton text={collection.name} label="复制名称" message="集合名称已复制" />
             </div>
 
-            <p className="cds--body-01 app-secondary drawer-hero-desc">
+            <p className="cds--type-body-01 app-secondary drawer-hero-desc">
               {collection.kind === 'asn'
                 ? `收录 AS${(collection as AsnCollection).num} 的全部 CIDR 网段，可作为 mihomo rule-provider 直接引用。`
                 : collectionDescription(collection as Collection)}
@@ -381,7 +381,7 @@ export function CollectionDetailDrawer() {
             {collection.attrs.length > 0 && (
               <div className="drawer-attrs">
                 <AttrChips attrs={collection.attrs} />
-                <span className="cds--helper-text app-muted">{attrMeta(collection.attrs[0]).description}</span>
+                <span className="cds--type-helper-text-01 app-muted">{attrMeta(collection.attrs[0]).description}</span>
               </div>
             )}
 
@@ -391,7 +391,7 @@ export function CollectionDetailDrawer() {
                 meta/{collectionPath(collection.kind, collection.variant, collection.name)}.list
               </code>
               {meta && (
-                <span className="cds--helper-text app-muted">快照 {formatDate(meta.generatedAt)}</span>
+                <span className="cds--type-helper-text-01 app-muted">快照 {formatDate(meta.generatedAt)}</span>
               )}
             </div>
           </section>
@@ -399,9 +399,9 @@ export function CollectionDetailDrawer() {
           <div className="drawer-stats">
             {stats.map((item) => (
               <Tile key={item.label} className="drawer-stat-tile">
-                <span className="cds--label-01 app-muted">{item.label}</span>
+                <span className="cds--type-label-01 app-muted">{item.label}</span>
                 <strong className="drawer-stat-value">{item.value}</strong>
-                <span className="cds--helper-text app-muted">{item.sub}</span>
+                <span className="cds--type-helper-text-01 app-muted">{item.sub}</span>
               </Tile>
             ))}
           </div>
@@ -469,7 +469,7 @@ export function CollectionDetailDrawer() {
                   ))}
                 </div>
                 <div className="row-between">
-                  <span className="cds--helper-text app-muted">
+                  <span className="cds--type-helper-text-01 app-muted">
                     显示 {Math.min(PREVIEW_LINES, previewLines.length)} / {formatNumber(collection.count)} 条
                   </span>
                   <Link
@@ -506,7 +506,7 @@ export function CollectionDetailDrawer() {
                 <div className="row-between drawer-rule-row">
                   <div className="inline-row drawer-rule-line">
                     <TagIcon size={16} className="app-icon-muted" aria-hidden="true" />
-                    <span className="cds--helper-text app-muted">单行规则</span>
+                    <span className="cds--type-helper-text-01 app-muted">单行规则</span>
                     <code className="inline-code">{snippets.rule}</code>
                   </div>
                   <CopyButton text={snippets.rule} label="复制单行规则" iconOnly message="规则已复制" />
@@ -537,7 +537,7 @@ export function CollectionDetailDrawer() {
                     <Link href={item.url} target="_blank" rel="noreferrer noopener" size="sm" className="app-link-strong">
                       {item.title}
                     </Link>
-                    <span className="cds--helper-text app-muted drawer-download-desc">{item.desc}</span>
+                    <span className="cds--type-helper-text-01 app-muted drawer-download-desc">{item.desc}</span>
                   </div>
                   <div className="inline-row drawer-download-meta">
                     <Tag type="cool-gray" size="sm">{item.size ? formatBytes(item.size) : 'CDN'}</Tag>
@@ -583,7 +583,7 @@ export function CollectionDetailDrawer() {
             hideCloseButton
             className="drawer-info-note"
           >
-            <span className="cds--helper-text">
+            <span className="cds--type-helper-text-01">
               集合标识 <code className="inline-code">{collection.id}</code> 可在「包含验证」中用于核对命中结果；内容与上游{' '}
               <code className="inline-code">meta</code> 分支快照保持一致。
             </span>

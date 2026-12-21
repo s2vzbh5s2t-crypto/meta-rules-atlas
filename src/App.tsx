@@ -23,8 +23,8 @@ function BootScreen() {
     <div className="boot-screen">
       <Tile className="boot-card">
         <LogoMark size={52} />
-        <h1 className="cds--heading-03 boot-title">Meta Rules Atlas</h1>
-        <p className="cds--body-01 app-muted boot-copy">正在加载规则集合目录…</p>
+        <h1 className="cds--type-heading-03 boot-title">Meta Rules Atlas</h1>
+        <p className="cds--type-body-01 app-muted boot-copy">正在加载规则集合目录…</p>
         <Loading active description="加载中" withOverlay={false} />
       </Tile>
     </div>
@@ -36,7 +36,7 @@ function BootError({ message, onRetry }: { message: string; onRetry: () => void 
     <div className="boot-screen">
       <Tile className="boot-card boot-card--wide">
         <LogoMark size={52} />
-        <h1 className="cds--heading-03 boot-title">目录数据加载失败</h1>
+        <h1 className="cds--type-heading-03 boot-title">目录数据加载失败</h1>
         <InlineNotification
           kind="error"
           title="加载出错"
@@ -59,8 +59,8 @@ function NotFoundPage() {
     <div className="page">
       <Tile className="empty-panel notfound-panel">
         <span className="notfound-code">404</span>
-        <h1 className="cds--heading-04 notfound-title">页面不存在</h1>
-        <p className="cds--body-01 app-muted notfound-copy">返回包含验证，继续查询域名、IP 或 ASN。</p>
+        <h1 className="cds--type-heading-04 notfound-title">页面不存在</h1>
+        <p className="cds--type-body-01 app-muted notfound-copy">返回包含验证，继续查询域名、IP 或 ASN。</p>
         <div className="inline-row notfound-actions">
           <Button kind="primary" renderIcon={Search} onClick={() => navigate('/')}>
             前往包含验证
