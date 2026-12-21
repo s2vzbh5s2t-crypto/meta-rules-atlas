@@ -18,9 +18,7 @@ import {
   Tooltip,
 } from '@carbon/react';
 import {
-  Book,
   Catalog,
-  Dashboard,
   LogoGithub,
   Search,
   Time,
@@ -30,10 +28,8 @@ import { formatDate } from '../lib/format';
 import { LogoMark } from './Logo';
 
 const NAV_ITEMS = [
-  { to: '/', label: '总览', icon: Dashboard },
+  { to: '/', label: '包含验证', icon: Search },
   { to: '/collections', label: '集合浏览', icon: Catalog },
-  { to: '/check', label: '包含验证', icon: Search },
-  { to: '/about', label: '使用指南', icon: Book },
 ];
 
 const GITHUB_URL = 'https://github.com/MetaCubeX/meta-rules-dat';
@@ -47,8 +43,11 @@ export function AppHeader() {
     setMenuOpen(false);
   }, [pathname]);
 
-  const selectedKey =
-    pathname === '/' ? '/' : NAV_ITEMS.find((item) => item.to !== '/' && pathname.startsWith(item.to))?.to ?? '/';
+  const selectedKey = pathname.startsWith('/collections')
+    ? '/collections'
+    : pathname === '/' || pathname.startsWith('/check')
+      ? '/'
+      : '';
 
   const openGithub = () => window.open(GITHUB_URL, '_blank', 'noopener,noreferrer');
 
@@ -67,7 +66,6 @@ export function AppHeader() {
           <LogoMark size={30} />
           <span className="brand-text">
             <span className="brand-title">Meta Rules Atlas</span>
-            <span className="brand-sub">规则集合图鉴</span>
           </span>
         </HeaderName>
 

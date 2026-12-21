@@ -3,9 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Button,
   Checkbox,
-  Column,
   ContentSwitcher,
-  Grid,
   InlineLoading,
   InlineNotification,
   Search,
@@ -16,11 +14,8 @@ import {
 import {
   ArrowRight,
   CheckmarkFilled,
-  ConnectionSignal,
   Flash,
-  Globe,
   Information,
-  Location,
   Renew,
   Search as SearchIcon,
   Time,
@@ -30,7 +25,7 @@ import { AttrChips } from '../components/AttrChips';
 import { CopyButton } from '../components/CopyButton';
 import { KindIcon } from '../components/KindIcon';
 import { useApp, useCatalog } from '../context/AppContext';
-import { formatBytes, formatNumber } from '../lib/format';
+import { formatNumber } from '../lib/format';
 import { KIND_META, collectionTitle } from '../lib/labels';
 import { getMatcherClient } from '../lib/matcherClient';
 import {
@@ -96,11 +91,7 @@ const TYPE_OPTIONS: Array<{ value: ForcedType; label: string }> = [
   { value: 'asn', label: 'ASN' },
 ];
 
-const EXAMPLES: Record<QueryType, string[]> = {
-  domain: ['google.com', 'api.openai.com', 'www.bilibili.com', 'github.com'],
-  ip: ['8.8.8.8', '1.1.1.1', '2001:4860:4860::8888', '10.0.0.1', '1.1.1.0/24'],
-  asn: ['AS13335', 'AS15169', 'AS4134', 'AS9808', 'AS7922'],
-};
+const SAMPLES = ['google.com', '8.8.8.8', '1.1.1.0/24', 'AS13335'];
 
 const PLACEHOLDER: Record<ForcedType, string> = {
   auto: '输入域名、IP / CIDR 或 AS 号，例如 google.com、8.8.8.8、AS13335',
@@ -114,12 +105,6 @@ const KIND_ORDER: Record<CollectionKind, number> = { geosite: 0, geoip: 1, asn: 
 const KIND_TAG_COLOR: Record<CollectionKind, 'blue' | 'teal' | 'purple'> = {
   geosite: 'blue',
   geoip: 'teal',
-  asn: 'purple',
-};
-
-const TYPE_TONE: Record<QueryType, 'blue' | 'teal' | 'purple'> = {
-  domain: 'blue',
-  ip: 'teal',
   asn: 'purple',
 };
 
@@ -528,112 +513,30 @@ export function CheckPage() {
 
   /* ------------------------------ Render ------------------------------- */
 
-  const renderEmpty = () => (
-    <div className="checker-stack">
-      <div className="card-grid-3">
-        {(
-          [
-            {
-              type: 'domain',
-              icon: Globe,
-              title: '验证域名',
-              desc: '检查域名是否被任一 GeoSite 集合收录，区分精确匹配与 +. 子域通配。',
-              sample: 'google.com',
-            },
-            {
-              type: 'ip',
-              icon: Location,
-              title: '验证 IP / CIDR',
-              desc: '同时核对 GeoIP 与 ASN 集合，展示覆盖该地址或网段的具体 CIDR 规则。',
-              sample: '8.8.8.8',
-            },
-            {
-              type: 'asn',
-              icon: ConnectionSignal,
-              title: '查询 ASN 集合',
-              desc: '确认某个自治系统是否拥有独立网段集合，并查看条目数量与接入方式。',
-              sample: 'AS13335',
-            },
-          ] as const
-        ).map((card) => {
-          const Icon = card.icon;
-          return (
-            <Tile key={card.type} className="checker-feature-card">
-              <span className={`checker-badge checker-badge--${TYPE_TONE[card.type]}`} aria-hidden="true">
-                <Icon size={20} />
-              </span>
-              <h3 className="cds--heading-02">{card.title}</h3>
-              <p className="cds--body-01 app-secondary checker-feature-desc">{card.desc}</p>
-              <Button
-                kind="tertiary"
-                size="sm"
-                renderIcon={ArrowRight}
-                className="mono"
-                onClick={() => chooseExample(card.sample)}
-              >
-                试试 {card.sample}
-              </Button>
-            </Tile>
-          );
-        })}
+  const renderEmpty = () => {
+    if (!history.length) return null;
+    return (
+      <div className="inline-row checker-history">
+        <span className="inline-row checker-history-label">
+          <Time size={16} className="app-icon-muted" aria-hidden="true" />
+          <span className="cds--helper-text app-muted">最近验证</span>
+        </span>
+        {history.map((item) => (
+          <Button
+            key={`${item.type}:${item.q}`}
+            kind="tertiary"
+            size="sm"
+            onClick={() => chooseExample(item.q)}
+          >
+            <span className="mono">{item.q}</span>
+            <span className="cds--helper-text app-muted checker-history-type">
+              {item.type === 'domain' ? '域名' : item.type === 'ip' ? 'IP' : 'ASN'}
+            </span>
+          </Button>
+        ))}
       </div>
-
-      <Tile className="checker-panel">
-        <div className="checker-notes-grid">
-          {[
-            {
-              n: '01',
-              title: '输入自动归一化',
-              desc: '可以直接粘贴完整网址、带端口的主机名、CIDR 或 AS 号，系统会自动提取主机名或网段后再匹配。',
-              tone: 'blue' as const,
-            },
-            {
-              n: '02',
-              title: '索引按需加载',
-              desc: '域名索引约 4 MB、IPv4 / IPv6 网段索引按协议分别加载，全部在浏览器 Web Worker 中构建，不会上传任何查询内容。',
-              tone: 'teal' as const,
-            },
-            {
-              n: '03',
-              title: '结果可追溯',
-              desc: '每条命中都会给出集合名称、命中的具体规则以及集合详情入口，可直接查看源列表与 mihomo 配置。',
-              tone: 'purple' as const,
-            },
-          ].map((note) => (
-            <div key={note.n} className="checker-note">
-              <span className={`checker-note-num checker-note-num--${note.tone}`} aria-hidden="true">{note.n}</span>
-              <div className="flex-1">
-                <span className="cds--heading-01 checker-note-title">{note.title}</span>
-                <p className="cds--helper-text app-secondary checker-note-desc">{note.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Tile>
-
-      {history.length > 0 && (
-        <div className="inline-row checker-history">
-          <span className="inline-row checker-history-label">
-            <Time size={16} className="app-icon-muted" aria-hidden="true" />
-            <span className="cds--helper-text app-muted">最近验证</span>
-          </span>
-          {history.map((item) => (
-            <Button
-              key={`${item.type}:${item.q}`}
-              kind="tertiary"
-              size="sm"
-              onClick={() => chooseExample(item.q)}
-            >
-              <span className="mono">{item.q}</span>
-              <span className="cds--helper-text app-muted checker-history-type">
-                {item.type === 'domain' ? '域名' : item.type === 'ip' ? 'IP' : 'ASN'}
-              </span>
-            </Button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+    );
+  };
 
   const renderInvalid = (message: string) => (
     <Tile className="checker-panel">
@@ -648,7 +551,7 @@ export function CheckPage() {
         />
         <div className="inline-row checker-sample-row">
           <span className="cds--helper-text app-muted">可以试试：</span>
-          {['google.com', '8.8.8.8', '2001:4860:4860::8888', '1.1.1.0/24', 'AS13335'].map((sample) => (
+          {SAMPLES.map((sample) => (
             <Button
               key={sample}
               kind="tertiary"
@@ -674,10 +577,7 @@ export function CheckPage() {
               <InlineLoading status="active" iconDescription="加载中" description="" className="checker-spinner" />
               <div className="flex-1">
                 <h3 className="cds--heading-03">正在加载 ASN 目录</h3>
-                <p className="cds--body-01 app-secondary">
-                  目标 <code className="inline-code">{query.value}</code> · ASN
-                  目录包含 8 万余个集合，首次查询时需要下载约 1.2 MB 的压缩索引，之后会缓存在内存中。
-                </p>
+                <p className="cds--body-01 app-secondary">首次查询需加载约 1.2 MB 的 ASN 目录。</p>
               </div>
             </div>
             <ProgressRow
@@ -713,67 +613,27 @@ export function CheckPage() {
       );
     }
     if (asnRow) {
-      const topIndex = meta.topAsn.findIndex((item) => item.num === asnRow.num);
       return (
-        <div className="checker-stack">
-          <Tile className="checker-panel">
-            <div className="row-between checker-result-head">
-              <div className="inline-row checker-result-heading">
-                <span className="checker-badge checker-badge--green" aria-hidden="true">
-                  <CheckmarkFilled size={20} />
-                </span>
-                <div>
-                  <span className="cds--label-01 app-muted checker-result-eyebrow">ASN 查询结果</span>
-                  <h3 className="cds--heading-03 checker-result-title">
-                    <span className="mono">{asnRow.name}</span> 拥有独立的网段集合
-                  </h3>
-                  <p className="cds--body-01 app-secondary checker-result-desc">
-                    在 ASN 目录中找到该自治系统，共收录 <strong>{formatNumber(asnRow.count)}</strong> 条 CIDR 网段
-                    {topIndex >= 0 && (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <Tag type="magenta" size="sm" renderIcon={Flash}>
-                          条目数排名第 {topIndex + 1}
-                        </Tag>
-                      </>
-                    )}
-                  </p>
-                </div>
+        <Tile className="checker-panel">
+          <div className="row-between checker-result-head">
+            <div className="inline-row checker-result-heading">
+              <span className="checker-badge checker-badge--green" aria-hidden="true">
+                <CheckmarkFilled size={20} />
+              </span>
+              <div>
+                <h3 className="cds--heading-03 checker-result-title">
+                  <span className="mono">{asnRow.name}</span> 拥有独立的网段集合
+                </h3>
+                <p className="cds--body-01 app-secondary checker-result-desc">
+                  共收录 <strong>{formatNumber(asnRow.count)}</strong> 条 CIDR 网段
+                </p>
               </div>
-              <Button kind="primary" renderIcon={ArrowRight} onClick={() => openCollection(asnRow.id)}>
-                查看集合详情
-              </Button>
             </div>
-          </Tile>
-
-          <div className="card-grid-4">
-            {[
-              { label: 'CIDR 条目', value: formatNumber(asnRow.count), sub: 'IPv4 + IPv6 网段' },
-              { label: 'LIST 体积', value: formatBytes(asnRow.listSize), sub: `asn/${asnRow.name}.list` },
-              { label: 'MRS 体积', value: formatBytes(asnRow.mrsSize), sub: `asn/${asnRow.name}.mrs` },
-              { label: 'AS 编号', value: `#${asnRow.num}`, sub: '自治系统' },
-            ].map((item) => (
-              <Tile key={item.label} className="metric-tile">
-                <span className="cds--label-01 app-muted">{item.label}</span>
-                <strong className="cds--heading-04 metric-tile-value">{item.value}</strong>
-                <span className="cds--helper-text app-muted">{item.sub}</span>
-              </Tile>
-            ))}
+            <Button kind="primary" renderIcon={ArrowRight} onClick={() => openCollection(asnRow.id)}>
+              查看集合详情
+            </Button>
           </div>
-
-          <InlineNotification
-            kind="info"
-            lowContrast
-            hideCloseButton
-            className="checker-notification"
-          >
-            <span className="cds--helper-text">
-              想确认某个 IP 是否属于 <code className="inline-code">{asnRow.name}</code>？在「IP /
-              CIDR」模式下验证该 IP，结果中会列出覆盖它的 ASN 集合与具体网段。
-            </span>
-          </InlineNotification>
-        </div>
+        </Tile>
       );
     }
     return (
@@ -784,13 +644,11 @@ export function CheckPage() {
               <SearchIcon size={20} />
             </span>
             <div>
-              <span className="cds--label-01 app-muted checker-result-eyebrow">ASN 查询结果</span>
               <h3 className="cds--heading-03 checker-result-title">
                 ASN 目录中没有 <span className="mono">{query.value}</span>
               </h3>
               <p className="cds--body-01 app-secondary checker-result-desc">
-                当前快照的 {formatNumber(meta.counts.asn)} 个 ASN
-                集合均未匹配该编号。可能是编号输入有误，或该自治系统暂无网段数据。
+                当前快照的 {formatNumber(meta.counts.asn)} 个 ASN 集合均未匹配该编号。
               </p>
             </div>
           </div>
@@ -890,11 +748,6 @@ export function CheckPage() {
                 {total > 0 ? <CheckmarkFilled size={20} /> : <SearchIcon size={20} />}
               </span>
               <div>
-                <span className="cds--label-01 app-muted checker-result-eyebrow">
-                  {isDomain
-                    ? 'GeoSite 域名匹配'
-                    : `GeoIP / ASN · IPv${activeRun.query.type === 'ip' ? activeRun.query.version : ''} 网段匹配`}
-                </span>
                 <h3 className="cds--heading-03 checker-result-title">
                   {total > 0 ? (
                     <>
@@ -903,24 +756,13 @@ export function CheckPage() {
                     </>
                   ) : (
                     <>
-                      未在任何{isDomain ? ' GeoSite ' : ' GeoIP / ASN '}集合中找到{' '}
-                      <span className="mono">{queryLabel}</span>
+                      未找到收录 <span className="mono">{queryLabel}</span> 的集合
                     </>
                   )}
                 </h3>
-                <p className="cds--body-01 app-secondary checker-result-desc">
-                  {isDomain ? (
-                    <>
-                      按 mihomo 域名规则语义匹配：普通域名行精确匹配，<code className="inline-code">+.</code>{' '}
-                      行匹配自身及所有子域。
-                    </>
-                  ) : (
-                    <>
-                      网段包含关系：集合中任意一条 CIDR 规则完整覆盖目标地址或网段时即视为命中。
-                      {asnSkipped && <> · 本次未检查 ASN 集合</>}
-                    </>
-                  )}
-                </p>
+                {asnSkipped && (
+                  <p className="cds--body-01 app-secondary checker-result-desc">本次未检查 ASN 集合</p>
+                )}
               </div>
             </div>
             <div className="inline-row checker-result-actions">
@@ -939,9 +781,7 @@ export function CheckPage() {
             <div className="empty-state">
               <h3 className="cds--heading-02">没有集合收录这个目标</h3>
               <p className="cds--body-01 app-muted empty-state-copy">
-                {isDomain
-                  ? `当前快照中的 ${formatNumber(meta.counts.geosite)} 个 GeoSite 集合没有精确匹配或通配覆盖该域名。可以尝试去掉子域（验证主域名），或确认是否选错了输入类型。`
-                  : '当前快照中的 GeoIP 集合没有覆盖该地址或网段的 CIDR 规则；私有地址仅在 private 等特殊集合中出现。'}
+                {isDomain ? '可以尝试去掉子域，或切换输入类型。' : '可以切换输入类型或试试示例。'}
               </p>
               <div className="inline-row empty-state-actions">
                 {isDomain ? (
@@ -1117,34 +957,10 @@ export function CheckPage() {
 
   return (
     <div className="page">
-      <Grid condensed className="page-head-grid">
-        <Column sm={4} md={5} lg={10}>
-          <div className="page-head-copy">
-            <span className="cds--label-01 app-muted section-eyebrow">VERIFIER</span>
-            <h1 className="cds--heading-04 page-title">包含验证</h1>
-            <p className="cds--body-01 app-secondary page-desc">
-              输入域名、IP / CIDR 或 AS 号，在全部 {formatNumber(meta.counts.collections)}{' '}
-              个集合中核对是否被收录，并定位到具体命中的规则行。
-            </p>
-          </div>
-        </Column>
-        <Column sm={4} md={3} lg={6}>
-          <Tile className="summary-strip" aria-label="规则条目概览">
-            {(
-              [
-                { label: 'GeoSite 域名条目', value: meta.entries.geosite },
-                { label: 'GeoIP 网段条目', value: meta.entries.geoip },
-                { label: 'ASN 网段条目', value: meta.entries.asn },
-              ] as const
-            ).map((item) => (
-              <div key={item.label} className="summary-strip-item">
-                <strong className="cds--heading-04">{formatNumber(item.value)}</strong>
-                <span className="cds--helper-text app-muted">{item.label}</span>
-              </div>
-            ))}
-          </Tile>
-        </Column>
-      </Grid>
+      <header className="page-head-copy">
+        <h1 className="cds--heading-03 page-title">包含验证</h1>
+        <p className="cds--body-01 app-secondary page-desc">输入域名、IP / CIDR 或 ASN，查看收录它的规则集合。</p>
+      </header>
 
       <Tile className="checker-panel checker-form-panel">
         <div className="checker-panel-stack">
@@ -1162,7 +978,7 @@ export function CheckPage() {
             </ContentSwitcher>
             <span className="inline-row checker-privacy">
               <Information size={16} className="app-icon-muted" aria-hidden="true" />
-              <span className="cds--helper-text app-muted">查询内容不会离开浏览器</span>
+              <span className="cds--helper-text app-muted">仅在浏览器本地查询</span>
             </span>
           </div>
 
@@ -1196,19 +1012,17 @@ export function CheckPage() {
             <div className="row-between checker-form-meta">
               <div className="inline-row checker-examples">
                 <span className="cds--helper-text app-muted">示例</span>
-                {(Object.keys(EXAMPLES) as QueryType[]).flatMap((type) =>
-                  EXAMPLES[type].map((sample) => (
-                    <Button
-                      key={`${type}:${sample}`}
-                      kind="ghost"
-                      size="sm"
-                      className="mono checker-example-btn"
-                      onClick={() => chooseExample(sample)}
-                    >
-                      {sample}
-                    </Button>
-                  )),
-                )}
+                {SAMPLES.map((sample) => (
+                  <Button
+                    key={sample}
+                    kind="ghost"
+                    size="sm"
+                    className="mono checker-example-btn"
+                    onClick={() => chooseExample(sample)}
+                  >
+                    {sample}
+                  </Button>
+                ))}
               </div>
               {showAsnSwitch && (
                 <Checkbox

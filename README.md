@@ -1,4 +1,4 @@
-# Meta Rules Atlas · 规则集合图鉴
+# Meta Rules Atlas
 
 面向 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 的静态 Web 应用：用中文界面浏览、筛选、对比全部 GeoSite / GeoIP / ASN 规则集合，并在浏览器内直接验证某个域名、IP / CIDR 网段或 ASN 是否被任意集合收录。
 
@@ -6,17 +6,17 @@
 
 ## 功能
 
-- **总览 `/`**：快照统计（集合数、规则条数、体积与压缩后体积）、GeoSite / GeoIP / ASN 分类概览、热门集合、更新信息与快捷验证入口。
-- **集合浏览 `/collections`**：
-  - GeoSite / GeoIP / ASN 三个标签页；ASN 目录（8.4 万条）在切换到该标签时才懒加载。
-  - 关键词搜索（名称、中文说明、`@属性`）、版本（完整版 / Lite）、分组、属性、最少规则数、排序方式筛选，全部同步到 URL 查询参数。
-  - 点击任意集合打开详情抽屉（`?c=<集合 id>`，可分享、可刷新，按 `Esc` 或点击遮罩关闭）：规模统计、中英文说明、原始链接（GitHub Raw / jsDelivr）、YAML 配置片段、规则预览、同组相关集合。
-- **包含验证 `/check`**：
+- **包含验证 `/`（兼容 `/check`）**：打开网站即可直接输入并验证。
   - 域名：按 mihomo 语义匹配 GeoSite —— 普通行精确匹配，`+.domain` 匹配自身及全部子域；同一集合内精确命中优先于通配。
   - IP / CIDR：同时在 GeoIP 与 ASN 集合中查询，CIDR 列表按网段包含关系匹配（查询网段必须被集合中的某条规则完整覆盖）；可关闭「同时检查 ASN」。
   - ASN：`AS13335` 或 `13335`，直接定位对应的 ASN 集合并可打开详情抽屉。
   - 结果按集合类型分组、可一键复制命中清单；支持 `?q=…&type=domain|ip|asn` 深链。
-- **使用说明 `/about`**：数据来源、匹配语义、文件格式、部署方式与常见问题。
+  - 本地保存最近验证记录，点击即可重新验证。
+- **集合浏览 `/collections`**：
+  - GeoSite / GeoIP / ASN 三个标签页；ASN 目录（8.4 万条）在切换到该标签时才懒加载。
+  - 关键词搜索（名称、中文说明、`@属性`）、版本（完整版 / Lite）、分组、属性、最少规则数、排序方式筛选，全部同步到 URL 查询参数。
+  - 点击任意集合打开详情抽屉（`?c=<集合 id>`，可分享、可刷新，按 `Esc` 或点击遮罩关闭）：规模统计、中英文说明、原始链接（GitHub Raw / jsDelivr）、YAML 配置片段、规则预览、同组相关集合。
+  - 旧的 `/about` 地址会自动跳转到首页。
 
 ## 目录结构
 
@@ -30,7 +30,7 @@ scripts/
 src/
   lib/                   URL 解析、匹配引擎、Web Worker、格式化、中文标签
   components/            头部、底部、搜索、抽屉、图标等
-  pages/                 Home / Collections / Check / About / NotFound
+  pages/                 Check / Collections（以及 App.tsx 中的启动、404 状态）
   styles/                index.scss 引入 Carbon 样式；app.css 仅少量布局衔接样式与自托管 IBM Plex 字体声明，组件外观全部来自 Carbon Design System 默认主题与 Token
   context/AppContext.tsx 目录加载与全局详情抽屉状态
 wrangler.jsonc           Cloudflare Workers 静态资源 + SPA 回退配置
@@ -80,13 +80,13 @@ node scripts/build-data.mjs --source /path/to/meta-rules-dat --out /tmp/data-nex
 
 当前仓库内快照基于上游 `meta` 分支提交 `65cb85b`（提交时间 2026-12-19T01:30:57Z）：86,411 个集合、2,407,027 条规则（GeoSite 2,063 个 / 含 Lite 24 个，GeoIP 273 个 / 含 Lite 12 个，ASN 84,075 个）。
 
-构建时会自动计算各文件的 gzip 体积并写入总览页与 `build-info.json`，方便评估静态资源开销。文本文件（`.list` / `.yaml`）的体积按上游发布的 LF 行尾统计，因此即使 `--source` 指向 Windows 上的 git 检出（CRLF 行尾），得到的文件大小也与上游线上文件一致；两种构建方式产出的 JSON 除时间戳外完全相同。
+构建时会自动计算各文件的 gzip 体积并写入 `build-info.json`，方便评估静态资源开销。文本文件（`.list` / `.yaml`）的体积按上游发布的 LF 行尾统计，因此即使 `--source` 指向 Windows 上的 git 检出（CRLF 行尾），得到的文件大小也与上游线上文件一致；两种构建方式产出的 JSON 除时间戳外完全相同。
 
 ### 运行时加载策略
 
 - 首屏只加载 `catalog.json`（约 482 KB，gzip 后约 55 KB）以及样式与脚本；不请求任何第三方资源，也不加载外部字体（IBM Plex Sans / Mono 字体文件随构建产物一起本地托管）。
 - 进入 `/collections` 的 ASN 标签或打开 ASN 集合详情时才请求 `asn.json`（约 1.2 MB，gzip 后约 0.4 MB）。
-- 在 `/check` 首次执行验证时创建 Web Worker，按需请求对应的索引文件：GeoSite 只加载 `domains.json`（gzip 约 1 MB）；IPv4 查询加载 `ip-geo-v4.json` 与 `ip-asn-v4.json`（gzip 合计约 4.8 MB），关闭「同时检查 ASN」时跳过 ASN 文件；IPv6 查询同理只加载 `-v6` 文件。解析后的索引常驻 Worker 内存，同一会话内后续验证不再重复下载。
+- 在首页（或 `/check`）首次执行验证时创建 Web Worker，按需请求对应的索引文件：GeoSite 只加载 `domains.json`（gzip 约 1 MB）；IPv4 查询加载 `ip-geo-v4.json` 与 `ip-asn-v4.json`（gzip 合计约 4.8 MB），关闭「同时检查 ASN」时跳过 ASN 文件；IPv6 查询同理只加载 `-v6` 文件。解析后的索引常驻 Worker 内存，同一会话内后续验证不再重复下载。
 - 规则预览直接从 `raw.githubusercontent.com` 拉取对应 `.list`，失败时自动回退到 jsDelivr 镜像；这只是增强功能，不影响任何匹配逻辑。
 
 ## 部署到 Cloudflare

@@ -70,12 +70,6 @@ const MIN_OPTIONS = [
   { value: '10000', label: '≥ 10,000 条' },
 ];
 
-const TAB_DESC: Record<CollectionKind, string> = {
-  geosite: '按域名匹配网站与服务。标准版收录全部规则，Lite 版只保留常用分类，体积更小。',
-  geoip: '按 CIDR 网段匹配 IP。涵盖国家 / 地区与 Cloudflare、Telegram 等常用服务的专属网段。',
-  asn: '按自治系统（AS）编号归档的 CIDR 网段，共 8 万余个集合，首次切换到本页时按需加载目录。',
-};
-
 function parseTab(value: string | null): CollectionKind {
   return value === 'geoip' || value === 'asn' ? value : 'geosite';
 }
@@ -435,29 +429,10 @@ export function CollectionsPage() {
 
   return (
     <div className="page collections-page">
-      <section className="page-head-row">
-        <div className="page-head-copy">
-          <span className="cds--label-01 app-muted section-eyebrow">COLLECTIONS</span>
-          <h1 className="cds--heading-04 page-title">集合浏览</h1>
-          <p className="cds--body-01 app-secondary page-desc">
-            浏览并筛选 meta-rules-dat 中的全部 {formatNumber(meta.counts.collections)} 个规则集合，点击任意一行查看详情、实时预览与接入配置。
-          </p>
-        </div>
-        <Tile className="summary-strip" aria-label="集合数量概览">
-          {(
-            [
-              { label: 'GeoSite 集合', value: meta.counts.geosite },
-              { label: 'GeoIP 集合', value: meta.counts.geoip },
-              { label: 'ASN 集合', value: meta.counts.asn },
-            ] as const
-          ).map((item) => (
-            <div key={item.label} className="summary-strip-item">
-              <strong className="cds--heading-04">{formatNumber(item.value)}</strong>
-              <span className="cds--helper-text app-muted">{item.label}</span>
-            </div>
-          ))}
-        </Tile>
-      </section>
+      <header className="page-head-copy">
+        <h1 className="cds--heading-03 page-title">集合浏览</h1>
+        <p className="cds--body-01 app-secondary page-desc">浏览 GeoSite、GeoIP 与 ASN 规则集合，点击任意一项查看详情。</p>
+      </header>
 
       <div className="type-switcher-wrap">
         <ContentSwitcher
@@ -480,20 +455,17 @@ export function CollectionsPage() {
       </div>
 
       <Tile className="browse-panel">
-        <div className="browse-top">
-          <p className="cds--body-01 app-secondary browse-desc">{TAB_DESC[tab]}</p>
-          <div className="browse-search">
-            <Search
-              id="collections-search"
-              size="lg"
-              labelText="搜索集合"
-              placeholder={searchPlaceholder}
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              onClear={() => setSearchInput('')}
-              closeButtonLabelText="清空搜索"
-            />
-          </div>
+        <div className="browse-search">
+          <Search
+            id="collections-search"
+            size="lg"
+            labelText="搜索集合"
+            placeholder={searchPlaceholder}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            onClear={() => setSearchInput('')}
+            closeButtonLabelText="清空搜索"
+          />
         </div>
 
         <div className="filter-bar">
@@ -668,8 +640,8 @@ export function CollectionsPage() {
             <h3 className="cds--heading-02">没有符合条件的集合</h3>
             <p className="cds--body-01 app-muted">
               {tab === 'asn' && q
-                ? `没有找到编号包含 “${q}” 的 AS 集合，请检查编号是否正确，或尝试更短的输入。`
-                : '试试减少筛选条件、换一个关键词，或者直接重置筛选。'}
+                ? `没有找到编号包含 “${q}” 的 AS 集合。`
+                : '试试调整关键词或减少筛选条件。'}
             </p>
             <Button kind="tertiary" renderIcon={Renew} onClick={resetFilters}>
               重置筛选
