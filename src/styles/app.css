@@ -1233,6 +1233,20 @@ pre,
   min-inline-size: 0;
 }
 
+.hit-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  min-inline-size: 0;
+}
+
+.hit-mark {
+  padding: 0 0.125rem;
+  border-radius: 2px;
+  background: rgba(241, 194, 27, 0.32);
+  color: inherit;
+}
+
 .hit-rule-line .inline-code {
   max-inline-size: 100%;
 }

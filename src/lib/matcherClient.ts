@@ -1,6 +1,7 @@
 import { parseIpDetails, type DomainQuery, type IpQuery } from './query';
 import type {
   DomainCheckResult,
+  FuzzyCheckResult,
   IpCheckResult,
   ProgressKey,
   ProgressState,
@@ -12,6 +13,7 @@ type ProgressListener = (key: ProgressKey, state: ProgressState, message?: strin
 
 type WorkerPayload =
   | Omit<Extract<WorkerRequest, { type: 'query-domain' }>, 'id'>
+  | Omit<Extract<WorkerRequest, { type: 'query-fuzzy' }>, 'id'>
   | Omit<Extract<WorkerRequest, { type: 'query-ip' }>, 'id'>;
 
 interface Pending {
@@ -75,6 +77,10 @@ class MatcherClient {
 
   checkDomain(query: DomainQuery): Promise<DomainCheckResult> {
     return this.request<DomainCheckResult>({ type: 'query-domain', domain: query.value });
+  }
+
+  checkFuzzy(needle: string): Promise<FuzzyCheckResult> {
+    return this.request<FuzzyCheckResult>({ type: 'query-fuzzy', needle });
   }
 
   checkIp(query: IpQuery, includeAsn: boolean): Promise<IpCheckResult> {

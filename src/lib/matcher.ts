@@ -18,6 +18,19 @@ export interface IpHit {
   prefix: number;
 }
 
+export interface FuzzyListHit {
+  id: string;
+  /** total number of rules in the list containing the keyword */
+  count: number;
+  /** representative rules in raw form (e.g. `+.google.com`), best matches first */
+  rules: string[];
+}
+
+export interface FuzzySearchOptions {
+  /** how many sample rules to report per list (default 4) */
+  perList?: number;
+}
+
 /** A rule-set ID → newline separated payload mapping, as stored in public/data. */
 export type ListRecord = Record<string, string>;
 
@@ -42,6 +55,8 @@ export class DomainIndex {
   private readonly exact = new Map<string, number[]>();
   private readonly suffix = new Map<string, number[]>();
   private readonly suffixOnly = new Map<string, number[]>();
+  /** Raw + normalized rules per list, used by the fuzzy keyword search. */
+  private readonly entries: Array<Array<{ rule: string; key: string }>> = [];
   private readonly ids: string[];
   private readonly listCount: number;
 
@@ -50,17 +65,23 @@ export class DomainIndex {
     this.listCount = this.ids.length;
     for (let idx = 0; idx < this.ids.length; idx += 1) {
       const text = lists[this.ids[idx]];
+      this.entries[idx] = [];
       if (!text) continue;
       for (const raw of text.split('\n')) {
         const line = raw.trim();
         if (!line) continue;
+        let key: string;
         if (line.startsWith('+.')) {
-          pushUnique(this.suffix, line.slice(2).toLowerCase(), idx);
+          key = line.slice(2).toLowerCase();
+          pushUnique(this.suffix, key, idx);
         } else if (line.startsWith('.') && !line.startsWith('..')) {
-          pushUnique(this.suffixOnly, line.slice(1).toLowerCase(), idx);
+          key = line.slice(1).toLowerCase();
+          pushUnique(this.suffixOnly, key, idx);
         } else {
-          pushUnique(this.exact, line.toLowerCase(), idx);
+          key = line.toLowerCase();
+          pushUnique(this.exact, key, idx);
         }
+        this.entries[idx].push({ rule: line, key });
       }
     }
   }
@@ -116,6 +137,43 @@ export class DomainIndex {
         b.rule.length - a.rule.length ||
         a.id.localeCompare(b.id),
     );
+    return hits;
+  }
+
+  /**
+   * Fuzzy keyword search across every rule of every list.
+   * Used when the user only remembers part of a domain (`google`, `googleapis`, …)
+   * and wants to know which collections carry matching rules.
+   * Matching is a case-insensitive substring test against the normalized rule,
+   * so `google` finds `+.google.com`, `google.co.jp`, `+.googleapis.com`, …
+   */
+  search(needle: string, options: FuzzySearchOptions = {}): FuzzyListHit[] {
+    const query = needle.trim().toLowerCase();
+    const perList = Math.max(1, options.perList ?? 4);
+    if (!query) return [];
+    const hits: FuzzyListHit[] = [];
+    for (let idx = 0; idx < this.ids.length; idx += 1) {
+      const entries = this.entries[idx];
+      if (!entries || entries.length === 0) continue;
+      let count = 0;
+      const samples: Array<{ rule: string; key: string }> = [];
+      for (const entry of entries) {
+        if (!entry.key.includes(query)) continue;
+        count += 1;
+        samples.push(entry);
+      }
+      if (count === 0) continue;
+      // Prefer the most representative rules: exact keyword → prefix match → shortest.
+      samples.sort(
+        (a, b) =>
+          Number(b.key === query) - Number(a.key === query) ||
+          Number(b.key.startsWith(query)) - Number(a.key.startsWith(query)) ||
+          a.key.length - b.key.length ||
+          a.key.localeCompare(b.key),
+      );
+      hits.push({ id: this.ids[idx], count, rules: samples.slice(0, perList).map((s) => s.rule) });
+    }
+    hits.sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
     return hits;
   }
 }

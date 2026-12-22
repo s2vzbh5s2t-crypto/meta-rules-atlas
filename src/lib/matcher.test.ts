@@ -60,6 +60,42 @@ describe('DomainIndex', () => {
   });
 });
 
+describe('DomainIndex fuzzy search', () => {
+  const index = new DomainIndex({
+    'geosite/google': ['+.google.com', 'google.co.jp', '+.googleapis.com', 'youtube.com'].join('\n'),
+    'geosite/google-cn': ['+.google.cn'].join('\n'),
+    'geosite/ads': ['+.doubleclick.net'].join('\n'),
+    'geosite-lite/google': ['+.google.com'].join('\n'),
+    'geosite/empty': '',
+  });
+
+  it('finds every list whose rules contain the keyword', () => {
+    const hits = index.search('google');
+    expect(hits[0]).toMatchObject({ id: 'geosite/google', count: 3 });
+    expect(hits.slice(1).map((hit) => hit.id).sort()).toEqual(['geosite-lite/google', 'geosite/google-cn']);
+    expect(hits.every((hit) => hit.rules.length > 0)).toBe(true);
+  });
+
+  it('matches the normalized rule regardless of rule syntax and case', () => {
+    expect(index.search('GoogleAPIs')).toEqual([{ id: 'geosite/google', count: 1, rules: ['+.googleapis.com'] }]);
+  });
+
+  it('reports representative rules best-first and caps samples per list', () => {
+    const sample = new DomainIndex({
+      'geosite/sample': ['+.googleadservices.com', 'google.com', '+.google.com', 'www.google.com', '+.a.google.com'].join('\n'),
+    });
+    const [hit] = sample.search('google', { perList: 2 });
+    expect(hit.count).toBe(5);
+    expect(hit.rules).toEqual(['google.com', '+.google.com']);
+  });
+
+  it('returns nothing for empty or unmatched keywords', () => {
+    expect(index.search('')).toEqual([]);
+    expect(index.search('   ')).toEqual([]);
+    expect(index.search('nomatch')).toEqual([]);
+  });
+});
+
 describe('IpIndexV4', () => {
   const index = new IpIndexV4({
     'geoip/a': ['1.1.1.0/24', '10.0.0.0/8'].join('\n'),

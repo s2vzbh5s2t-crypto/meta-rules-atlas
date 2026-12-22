@@ -5,6 +5,7 @@ import {
   formatIPv6,
   parseAsnQuery,
   parseDomainQuery,
+  parseFuzzyQuery,
   parseIPv4,
   parseIPv4Fast,
   parseIpDetails,
@@ -153,6 +154,26 @@ describe('ASN parsing & auto detection', () => {
     expect(detectQuery('13335', 'asn').query).toMatchObject({ type: 'asn', asn: 13335 });
     expect(detectQuery('google.com', 'domain').query).toMatchObject({ type: 'domain' });
     expect(detectQuery('8.8.8.8', 'domain').error).toBeTruthy();
+    expect(detectQuery('google', 'fuzzy').query).toMatchObject({ type: 'fuzzy', value: 'google' });
+  });
+
+  it('falls back to fuzzy keywords for partial names', () => {
+    expect(detectQuery('google').query).toMatchObject({ type: 'fuzzy', value: 'google' });
+    expect(detectQuery('googleapis').query).toMatchObject({ type: 'fuzzy', value: 'googleapis' });
+    // structured inputs stay out of the fuzzy fallback
+    expect(detectQuery('google.com').query?.type).toBe('domain');
+    expect(detectQuery('+.googleapis.com').query?.type).toBe('domain');
+    expect(detectQuery('http://').error).toBeTruthy();
+    expect(detectQuery('foo bar').error).toBeTruthy();
+  });
+
+  it('parses fuzzy keywords and strips rule syntax', () => {
+    expect(parseFuzzyQuery('google')?.value).toBe('google');
+    expect(parseFuzzyQuery('  +.Google  ')?.value).toBe('Google');
+    expect(parseFuzzyQuery('google ads')?.value).toBe('google ads');
+    expect(parseFuzzyQuery('')).toBeNull();
+    expect(parseFuzzyQuery('+.')).toBeNull();
+    expect(parseFuzzyQuery('x'.repeat(101))).toBeNull();
   });
 
   it('quickDetect highlights verifiable inputs only', () => {

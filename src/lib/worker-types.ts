@@ -1,4 +1,4 @@
-import type { DomainHit, IpHit } from './matcher';
+import type { DomainHit, FuzzyListHit, IpHit } from './matcher';
 
 export type ProgressKey =
   | 'domains.json'
@@ -12,6 +12,7 @@ export type ProgressState = 'start' | 'done' | 'error';
 export type WorkerRequest =
   | { type: 'init'; dataBase: string }
   | { type: 'query-domain'; id: number; domain: string }
+  | { type: 'query-fuzzy'; id: number; needle: string }
   | {
       type: 'query-ip';
       id: number;
@@ -27,6 +28,11 @@ export interface DomainCheckResult {
   hits: DomainHit[];
 }
 
+export interface FuzzyCheckResult {
+  /** lists carrying rules that contain the keyword, most rules first */
+  hits: FuzzyListHit[];
+}
+
 export interface IpCheckResult {
   geo: IpHit[];
   asn: IpHit[];
@@ -35,7 +41,12 @@ export interface IpCheckResult {
 
 export type WorkerResponse =
   | { type: 'progress'; key: ProgressKey; state: ProgressState; message?: string }
-  | { type: 'result'; id: number; ok: true; result: DomainCheckResult | IpCheckResult }
+  | {
+      type: 'result';
+      id: number;
+      ok: true;
+      result: DomainCheckResult | FuzzyCheckResult | IpCheckResult;
+    }
   | { type: 'result'; id: number; ok: false; error: string };
 
 export const PROGRESS_LABELS: Record<ProgressKey, string> = {

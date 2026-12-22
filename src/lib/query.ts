@@ -3,7 +3,7 @@
  * Everything here is pure and shared by the UI, the Web Worker and unit tests.
  */
 
-export type QueryType = 'domain' | 'ip' | 'asn';
+export type QueryType = 'domain' | 'ip' | 'asn' | 'fuzzy';
 
 export interface DomainQuery {
   type: 'domain';
@@ -31,7 +31,14 @@ export interface AsnQuery {
   value: string;
 }
 
-export type ParsedQuery = DomainQuery | IpQuery | AsnQuery;
+export interface FuzzyQuery {
+  type: 'fuzzy';
+  input: string;
+  /** trimmed keyword used for substring search across rule-sets */
+  value: string;
+}
+
+export type ParsedQuery = DomainQuery | IpQuery | AsnQuery | FuzzyQuery;
 
 export interface DetectResult {
   query?: ParsedQuery;
@@ -235,6 +242,22 @@ export function parseAsnQuery(raw: string, allowBare = false): AsnQuery | null {
   return { type: 'asn', input: raw, asn, value: `AS${asn}` };
 }
 
+/** Longest keyword accepted by the fuzzy search (guards against pasted junk). */
+const FUZZY_MAX_LENGTH = 100;
+
+/**
+ * Parse a fuzzy keyword. Used when the user only remembers part of a domain
+ * (`google`, `googleapis`, …). Leading rule syntax (`+.`, `*.`, `.`) is stripped
+ * so pasted rule fragments work as keywords too.
+ */
+export function parseFuzzyQuery(raw: string): FuzzyQuery | null {
+  let input = raw.trim();
+  if (!input) return null;
+  input = input.replace(/^(\+\.|\*\.|\.)/, '').trim();
+  if (!input || input.length > FUZZY_MAX_LENGTH) return null;
+  return { type: 'fuzzy', input: raw, value: input };
+}
+
 function toAsciiHostname(host: string): string | null {
   try {
     return new URL(`http://${host}`).hostname.toLowerCase();
@@ -297,9 +320,13 @@ export function detectQuery(raw: string, forced: ForcedType = 'auto'): DetectRes
     const query = parseAsnQuery(input, true);
     return query ? { query } : { error: '请输入有效的 AS 号，例如 AS13335 或 13335' };
   }
+  if (forced === 'fuzzy') {
+    const query = parseFuzzyQuery(input);
+    return query ? { query } : { error: '请输入要模糊查找的关键词，例如 google' };
+  }
 
   if (/\s/.test(input) && !/^as\s*\d+$/i.test(input)) {
-    return { error: '输入中包含空格，请输入单个域名、IP、CIDR 或 AS 号' };
+    return { error: '输入中包含空格，请输入单个域名、IP、CIDR 或 AS 号；如需按关键词查找，请切换到「模糊查找」' };
   }
   if (/^as\s*\d+$/i.test(input)) {
     const query = parseAsnQuery(input);
@@ -317,7 +344,13 @@ export function detectQuery(raw: string, forced: ForcedType = 'auto'): DetectRes
     const domain = parseDomainQuery(input);
     if (domain) return { query: domain };
   }
-  return { error: '无法识别该输入，支持域名 / URL、IPv4 / IPv6 / CIDR 以及 AS 号（如 AS13335）' };
+  // Not a domain / IP / ASN — fall back to a fuzzy keyword search so partial
+  // names like `google` still lead somewhere useful.
+  if (!input.includes('://') && !/\s/.test(input)) {
+    const fuzzy = parseFuzzyQuery(input);
+    if (fuzzy) return { query: fuzzy };
+  }
+  return { error: '无法识别该输入，支持域名 / URL、IPv4 / IPv6 / CIDR、AS 号（如 AS13335），或切换到「模糊查找」按关键词搜索' };
 }
 
 /** Check whether an arbitrary string looks like a domain / IP / ASN (used by quick search). */

@@ -3,6 +3,7 @@ import { DomainIndex, IpIndexV4, IpIndexV6 } from '../lib/matcher';
 import type { ListRecord } from '../lib/matcher';
 import type {
   DomainCheckResult,
+  FuzzyCheckResult,
   IpCheckResult,
   ProgressKey,
   ProgressState,
@@ -137,6 +138,12 @@ async function handleQueryDomain(id: number, domain: string): Promise<void> {
   post({ type: 'result', id, ok: true, result });
 }
 
+async function handleQueryFuzzy(id: number, needle: string): Promise<void> {
+  const index = await ensureDomains();
+  const result: FuzzyCheckResult = { hits: index.search(needle) };
+  post({ type: 'result', id, ok: true, result });
+}
+
 async function handleQueryIp(
   id: number,
   version: 4 | 6,
@@ -175,6 +182,8 @@ async function handle(request: Exclude<WorkerRequest, { type: 'init' }>): Promis
   try {
     if (request.type === 'query-domain') {
       await handleQueryDomain(request.id, request.domain);
+    } else if (request.type === 'query-fuzzy') {
+      await handleQueryFuzzy(request.id, request.needle);
     } else if (request.type === 'query-ip') {
       await handleQueryIp(request.id, request.version, request.start, request.prefix, request.includeAsn);
     }

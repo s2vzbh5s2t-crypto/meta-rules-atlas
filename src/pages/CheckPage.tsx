@@ -43,6 +43,7 @@ import {
 import {
   PROGRESS_LABELS,
   type DomainCheckResult,
+  type FuzzyCheckResult,
   type IpCheckResult,
   type ProgressKey,
   type ProgressState,
@@ -57,7 +58,14 @@ type ProgressMap = Partial<Record<ProgressKey, { state: ProgressState; message?:
 type RunState =
   | { status: 'idle' }
   | { status: 'running'; key: string; query: ParsedQuery; progress: ProgressMap }
-  | { status: 'done'; key: string; query: ParsedQuery; domain?: DomainCheckResult; ip?: IpCheckResult }
+  | {
+      status: 'done';
+      key: string;
+      query: ParsedQuery;
+      domain?: DomainCheckResult;
+      fuzzy?: FuzzyCheckResult;
+      ip?: IpCheckResult;
+    }
   | { status: 'error'; key: string; query: ParsedQuery; message: string };
 
 interface NormalizedHit {
@@ -74,6 +82,12 @@ interface NormalizedHit {
   matchType?: 'exact' | 'suffix';
   prefix?: number;
   collection?: Collection;
+  /** fuzzy: how many rules of the collection contain the keyword */
+  ruleCount?: number;
+  /** fuzzy: representative matching rules (raw form) */
+  rules?: string[];
+  /** fuzzy: whether the keyword matched rules or just the collection name */
+  matchKind?: 'rule' | 'name';
 }
 
 interface HistoryItem {
@@ -89,18 +103,27 @@ const TYPE_OPTIONS: Array<{ value: ForcedType; label: string }> = [
   { value: 'domain', label: '域名' },
   { value: 'ip', label: 'IP / CIDR' },
   { value: 'asn', label: 'ASN' },
+  { value: 'fuzzy', label: '模糊查找' },
 ];
 
-const SAMPLES = ['google.com', '8.8.8.8', '1.1.1.0/24', 'AS13335'];
+const SAMPLES = ['google.com', 'google', '8.8.8.8', '1.1.1.0/24', 'AS13335'];
 
 const PLACEHOLDER: Record<ForcedType, string> = {
   auto: '输入域名、IP / CIDR 或 AS 号，例如 google.com、8.8.8.8、AS13335',
   domain: '输入域名或网址，例如 google.com 或 https://mail.google.com',
   ip: '输入 IPv4 / IPv6 地址或 CIDR，例如 8.8.8.8、1.1.1.0/24、2001:4860:4860::8888',
   asn: '输入 AS 号，例如 AS13335 或 13335',
+  fuzzy: '输入记不全的关键词，例如 google、googleapis、bilibili',
 };
 
 const KIND_ORDER: Record<CollectionKind, number> = { geosite: 0, geoip: 1, asn: 2 };
+
+const QUERY_TYPE_LABEL: Record<QueryType, string> = {
+  domain: '域名',
+  ip: 'IP',
+  asn: 'ASN',
+  fuzzy: '模糊',
+};
 
 const KIND_TAG_COLOR: Record<CollectionKind, 'blue' | 'teal' | 'purple'> = {
   geosite: 'blue',
@@ -109,7 +132,7 @@ const KIND_TAG_COLOR: Record<CollectionKind, 'blue' | 'teal' | 'purple'> = {
 };
 
 function parseForced(value: string | null): ForcedType {
-  return value === 'domain' || value === 'ip' || value === 'asn' ? value : 'auto';
+  return value === 'domain' || value === 'ip' || value === 'asn' || value === 'fuzzy' ? value : 'auto';
 }
 
 function readHistory(): HistoryItem[] {
@@ -122,7 +145,10 @@ function readHistory(): HistoryItem[] {
       .filter((item): item is HistoryItem => {
         if (!item || typeof item !== 'object') return false;
         const record = item as Record<string, unknown>;
-        return typeof record.q === 'string' && (record.type === 'domain' || record.type === 'ip' || record.type === 'asn');
+        return (
+          typeof record.q === 'string' &&
+          (record.type === 'domain' || record.type === 'ip' || record.type === 'asn' || record.type === 'fuzzy')
+        );
       })
       .slice(0, 6);
   } catch {
@@ -198,6 +224,32 @@ function stateIcon(state: ProgressState | 'pending') {
     );
   }
   return <Time size={16} className="app-icon-muted" />;
+}
+
+/** Renders `text` with every occurrence of `needle` wrapped in a highlight mark. */
+function Highlighted({ text, needle }: { text: string; needle: string }) {
+  const query = needle.trim().toLowerCase();
+  if (!query) return <>{text}</>;
+  const lower = text.toLowerCase();
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let key = 0;
+  while (cursor < text.length) {
+    const idx = lower.indexOf(query, cursor);
+    if (idx === -1) {
+      parts.push(text.slice(cursor));
+      break;
+    }
+    if (idx > cursor) parts.push(text.slice(cursor, idx));
+    parts.push(
+      <mark key={key} className="hit-mark">
+        {text.slice(idx, idx + query.length)}
+      </mark>,
+    );
+    key += 1;
+    cursor = idx + query.length;
+  }
+  return <>{parts}</>;
 }
 
 function ProgressPanel({
@@ -335,7 +387,7 @@ export function CheckPage() {
     if (result.query) {
       rememberQuery(value, result.query.type);
       // Normalize the stored query so the URL is clean and shareable.
-      const canonical = result.query.type === 'asn' ? result.query.value : value;
+      const canonical = result.query.type === 'domain' ? value : result.query.value;
       applyQuery(canonical, nextForced, { push: true });
     } else {
       applyQuery(value, nextForced, { push: true });
@@ -346,7 +398,7 @@ export function CheckPage() {
     setInputValue(value);
     const parsed = detectQuery(value, 'auto').query;
     if (parsed) rememberQuery(value, parsed.type);
-    applyQuery(parsed?.type === 'asn' ? parsed.value : value, 'auto', { push: true });
+    applyQuery(parsed && parsed.type !== 'domain' ? parsed.value : value, 'auto', { push: true });
   };
 
   const handleTypeChange = (next: ForcedType) => {
@@ -354,7 +406,7 @@ export function CheckPage() {
     const value = inputValue.trim();
     const parsed = value ? detectQuery(value, next).query : undefined;
     if (parsed) rememberQuery(value, parsed.type);
-    applyQuery(parsed?.type === 'asn' ? parsed.value : value, next, { push: false });
+    applyQuery(parsed && parsed.type !== 'domain' ? parsed.value : value, next, { push: false });
   };
 
   /* ----------------------------- Worker run ----------------------------- */
@@ -381,8 +433,12 @@ export function CheckPage() {
       setRunState({ status: 'running', key, query, progress: { ...progress } });
     }, 200);
 
-    const promise: Promise<DomainCheckResult | IpCheckResult> =
-      query.type === 'domain' ? client.checkDomain(query) : client.checkIp(query, includeAsn);
+    const promise: Promise<DomainCheckResult | FuzzyCheckResult | IpCheckResult> =
+      query.type === 'domain'
+        ? client.checkDomain(query)
+        : query.type === 'fuzzy'
+          ? client.checkFuzzy(query.value)
+          : client.checkIp(query, includeAsn);
 
     promise
       .then((result) => {
@@ -390,6 +446,8 @@ export function CheckPage() {
         window.clearTimeout(timer);
         if (query.type === 'domain') {
           setRunState({ status: 'done', key, query, domain: result as DomainCheckResult });
+        } else if (query.type === 'fuzzy') {
+          setRunState({ status: 'done', key, query, fuzzy: result as FuzzyCheckResult });
         } else {
           setRunState({ status: 'done', key, query, ip: result as IpCheckResult });
         }
@@ -452,6 +510,52 @@ export function CheckPage() {
       out.sort(compareHits);
       return out;
     }
+    if (activeRun.query.type === 'fuzzy' && activeRun.fuzzy) {
+      const needle = activeRun.query.value.toLowerCase();
+      const out: NormalizedHit[] = activeRun.fuzzy.hits.map((hit) => {
+        const collection = collectionMap.get(hit.id);
+        return {
+          key: `fuzzy:${hit.id}`,
+          kind: 'geosite',
+          collectionId: hit.id,
+          name: collection?.name ?? hit.id.replace(/^geosite(-lite)?\//, ''),
+          title: collection ? collectionTitle(collection) : '',
+          rule: hit.rules[0] ?? '',
+          detail: `共 ${formatNumber(hit.count)} 条规则包含该关键词`,
+          variant: collection?.variant ?? (hit.id.startsWith('geosite-lite/') ? 'lite' : 'full'),
+          attrs: collection?.attrs ?? [],
+          collection,
+          ruleCount: hit.count,
+          rules: hit.rules,
+          matchKind: 'rule',
+        };
+      });
+      out.sort((a, b) => (b.ruleCount ?? 0) - (a.ruleCount ?? 0) || a.name.localeCompare(b.name, 'en', { numeric: true }));
+
+      // Collections whose name / title carries the keyword but whose rules do not.
+      const seen = new Set(out.map((hit) => hit.collectionId));
+      const nameHits: NormalizedHit[] = [];
+      for (const [id, collection] of collectionMap) {
+        if (seen.has(id) || nameHits.length >= 50) continue;
+        const hay = `${id} ${collection.name} ${collectionTitle(collection)}`.toLowerCase();
+        if (!hay.includes(needle)) continue;
+        nameHits.push({
+          key: `fuzzy-name:${id}`,
+          kind: collection.kind,
+          collectionId: id,
+          name: collection.name,
+          title: collectionTitle(collection),
+          rule: '',
+          detail: '集合名称包含该关键词',
+          variant: collection.variant,
+          attrs: collection.attrs,
+          collection,
+          matchKind: 'name',
+        });
+      }
+      nameHits.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+      return [...out, ...nameHits];
+    }
     if (activeRun.query.type === 'ip' && activeRun.ip) {
       const version = activeRun.query.version;
       const fullBits = version === 4 ? 32 : 128;
@@ -499,7 +603,7 @@ export function CheckPage() {
     return hits.filter((hit) => {
       if (hitKind !== 'all' && hit.kind !== hitKind) return false;
       if (!tokens.length) return true;
-      const hay = `${hit.name} ${hit.title} ${hit.rule} ${hit.collectionId} ${hit.attrs.map((a) => `@${a}`).join(' ')}`.toLowerCase();
+      const hay = `${hit.name} ${hit.title} ${hit.rule} ${(hit.rules ?? []).join(' ')} ${hit.collectionId} ${hit.attrs.map((a) => `@${a}`).join(' ')}`.toLowerCase();
       return tokens.every((token) => hay.includes(token));
     });
   }, [hits, hitKind, hitQuery]);
@@ -530,7 +634,7 @@ export function CheckPage() {
           >
             <span className="mono">{item.q}</span>
             <span className="cds--type-helper-text-01 app-muted checker-history-type">
-              {item.type === 'domain' ? '域名' : item.type === 'ip' ? 'IP' : 'ASN'}
+              {QUERY_TYPE_LABEL[item.type]}
             </span>
           </Button>
         ))}
@@ -676,7 +780,7 @@ export function CheckPage() {
   const renderWorkerState = () => {
     if (!query || query.type === 'asn') return null;
     const keys: ProgressKey[] =
-      query.type === 'domain'
+      query.type === 'domain' || query.type === 'fuzzy'
         ? ['domains.json']
         : query.version === 4
           ? includeAsn
@@ -719,20 +823,30 @@ export function CheckPage() {
 
     // Done
     const isDomain = activeRun.query.type === 'domain';
+    const isFuzzy = activeRun.query.type === 'fuzzy';
     const ipResult = activeRun.ip;
     const total = hits.length;
     const queryLabel = activeRun.query.value;
-    const copyText = hits.map((hit) => `${KIND_META[hit.kind].label}\t${hit.collectionId}\t${hit.rule}`).join('\n');
+    const copyText = hits
+      .map((hit) =>
+        hit.matchKind
+          ? `${KIND_META[hit.kind].label}\t${hit.collectionId}\t${
+              hit.matchKind === 'name' ? '名称匹配' : `${hit.ruleCount ?? 0} 条规则`
+            }\t${(hit.rules ?? []).join(' ')}`
+          : `${KIND_META[hit.kind].label}\t${hit.collectionId}\t${hit.rule}`,
+      )
+      .join('\n');
+
+    const fuzzyRuleHits = isFuzzy ? hits.filter((hit) => hit.matchKind === 'rule') : [];
+    const fuzzyNameHits = isFuzzy ? hits.filter((hit) => hit.matchKind === 'name') : [];
+    const fuzzyRuleTotal = fuzzyRuleHits.reduce((sum, hit) => sum + (hit.ruleCount ?? 0), 0);
 
     const asnSkipped = Boolean(ipResult && !ipResult.asnLoaded && !includeAsn);
     const kindChips: Array<{ key: 'all' | CollectionKind; label: string; count: number }> = [
       { key: 'all', label: '全部', count: hits.length },
-      ...(isDomain
-        ? [{ key: 'geosite' as const, label: 'GeoSite', count: kindCounts.geosite }]
-        : [
-            { key: 'geoip' as const, label: 'GeoIP', count: kindCounts.geoip },
-            { key: 'asn' as const, label: 'ASN', count: kindCounts.asn },
-          ]),
+      ...(['geosite', 'geoip', 'asn'] as const)
+        .filter((kind) => kindCounts[kind] > 0)
+        .map((kind) => ({ key: kind as 'all' | CollectionKind, label: KIND_META[kind].label, count: kindCounts[kind] })),
     ];
     const hitKindIndex = Math.max(
       0,
@@ -750,9 +864,20 @@ export function CheckPage() {
               <div>
                 <h3 className="cds--type-heading-03 checker-result-title">
                   {total > 0 ? (
+                    isFuzzy ? (
+                      <>
+                        <span className="mono">{queryLabel}</span> 模糊匹配到{' '}
+                        <span className="checker-success-count">{formatNumber(total)}</span> 个集合
+                      </>
+                    ) : (
+                      <>
+                        <span className="mono">{queryLabel}</span> 命中{' '}
+                        <span className="checker-success-count">{formatNumber(total)}</span> 个集合
+                      </>
+                    )
+                  ) : isFuzzy ? (
                     <>
-                      <span className="mono">{queryLabel}</span> 命中{' '}
-                      <span className="checker-success-count">{formatNumber(total)}</span> 个集合
+                      没有集合包含关键词 <span className="mono">{queryLabel}</span>
                     </>
                   ) : (
                     <>
@@ -760,6 +885,15 @@ export function CheckPage() {
                     </>
                   )}
                 </h3>
+                {isFuzzy && total > 0 && (
+                  <p className="cds--type-body-01 app-secondary checker-result-desc">
+                    共 <strong>{formatNumber(fuzzyRuleTotal)}</strong> 条规则包含该关键词，分布于{' '}
+                    <strong>{formatNumber(fuzzyRuleHits.length)}</strong> 个集合
+                    {fuzzyNameHits.length > 0 && (
+                      <>，另有 <strong>{formatNumber(fuzzyNameHits.length)}</strong> 个集合名称匹配</>
+                    )}
+                  </p>
+                )}
                 {asnSkipped && (
                   <p className="cds--type-body-01 app-secondary checker-result-desc">本次未检查 ASN 集合</p>
                 )}
@@ -779,12 +913,27 @@ export function CheckPage() {
         {total === 0 ? (
           <Tile className="checker-panel">
             <div className="empty-state">
-              <h3 className="cds--type-heading-02">没有集合收录这个目标</h3>
+              <h3 className="cds--type-heading-02">
+                {isFuzzy ? '没有找到包含这个关键词的集合' : '没有集合收录这个目标'}
+              </h3>
               <p className="cds--type-body-01 app-muted empty-state-copy">
-                {isDomain ? '可以尝试去掉子域，或切换输入类型。' : '可以切换输入类型或试试示例。'}
+                {isFuzzy
+                  ? '换个更短或更常见的关键词试试，例如只输入 googleapis；也可以切换到精确验证。'
+                  : isDomain
+                    ? '可以尝试去掉子域，或切换输入类型。'
+                    : '可以切换输入类型或试试示例。'}
               </p>
               <div className="inline-row empty-state-actions">
-                {isDomain ? (
+                {isFuzzy ? (
+                  <>
+                    <Button size="sm" kind="tertiary" onClick={() => handleTypeChange('domain')}>
+                      按域名精确验证
+                    </Button>
+                    <Button size="sm" kind="tertiary" onClick={() => setNonce((n) => n + 1)}>
+                      重新验证
+                    </Button>
+                  </>
+                ) : isDomain ? (
                   <>
                     {queryLabel.split('.').length > 2 && (
                       <Button
@@ -894,7 +1043,13 @@ export function CheckPage() {
                           <KindIcon kind={hit.kind} size="md" />
                           <span className="flex-1 hit-main">
                             <span className="hit-title-line">
-                              <span className="mono hit-name">{hit.name}</span>
+                              <span className="mono hit-name">
+                                {hit.matchKind === 'name' ? (
+                                  <Highlighted text={hit.name} needle={activeRun.query.value} />
+                                ) : (
+                                  hit.name
+                                )}
+                              </span>
                               {hit.variant === 'lite' && (
                                 <Tag type="magenta" size="sm">
                                   LITE
@@ -905,19 +1060,42 @@ export function CheckPage() {
                               )}
                               <AttrChips attrs={hit.attrs} size="sm" />
                             </span>
-                            <span className="hit-rule-line">
-                              <span className="cds--type-helper-text-01 app-muted">命中规则</span>
-                              <code className="inline-code mono">{hit.rule}</code>
-                              <span className="cds--type-helper-text-01 app-muted">{hit.detail}</span>
-                            </span>
+                            {hit.matchKind ? (
+                              <span className="hit-rule-line">
+                                <span className="cds--type-helper-text-01 app-muted">
+                                  {hit.matchKind === 'name'
+                                    ? '集合名称包含该关键词'
+                                    : `包含 ${formatNumber(hit.ruleCount ?? 0)} 条相关规则`}
+                                </span>
+                                {hit.matchKind === 'rule' && (hit.rules ?? []).length > 0 && (
+                                  <span className="hit-samples">
+                                    {(hit.rules ?? []).slice(0, 3).map((rule) => (
+                                      <code key={rule} className="inline-code mono">
+                                        <Highlighted text={rule} needle={activeRun.query.value} />
+                                      </code>
+                                    ))}
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="hit-rule-line">
+                                <span className="cds--type-helper-text-01 app-muted">命中规则</span>
+                                <code className="inline-code mono">{hit.rule}</code>
+                                <span className="cds--type-helper-text-01 app-muted">{hit.detail}</span>
+                              </span>
+                            )}
                           </span>
                           <span className="inline-row hit-right">
                             <Tag type={KIND_TAG_COLOR[hit.kind]} size="sm">
-                              {hit.kind === 'geosite' && hit.matchType === 'exact'
-                                ? '精确'
-                                : hit.kind === 'geosite'
-                                  ? '通配'
-                                  : KIND_META[hit.kind].label}
+                              {hit.matchKind === 'rule'
+                                ? `${formatNumber(hit.ruleCount ?? 0)} 条`
+                                : hit.matchKind === 'name'
+                                  ? '名称'
+                                  : hit.kind === 'geosite' && hit.matchType === 'exact'
+                                    ? '精确'
+                                    : hit.kind === 'geosite'
+                                      ? '通配'
+                                      : KIND_META[hit.kind].label}
                             </Tag>
                             <ArrowRight size={16} className="app-icon-muted" aria-hidden="true" />
                           </span>
@@ -959,7 +1137,9 @@ export function CheckPage() {
     <div className="page check-page">
       <header className="page-head-copy">
         <h1 className="cds--type-heading-04 page-title">包含验证</h1>
-        <p className="cds--type-body-01 app-secondary page-desc">输入域名、IP / CIDR 或 ASN，查看收录它的规则集合。</p>
+        <p className="cds--type-body-01 app-secondary page-desc">
+          输入域名、IP / CIDR 或 ASN 精确验证；记不住完整域名时，输入部分关键词即可模糊查找相关集合。
+        </p>
       </header>
 
       <Tile className="checker-panel checker-form-panel">
@@ -995,7 +1175,7 @@ export function CheckPage() {
                 id="checker-input"
                 size="lg"
                 className="checker-search"
-                labelText="要验证的域名、IP、CIDR 或 AS 号"
+                labelText="要验证的域名、IP、CIDR、AS 号或关键词"
                 placeholder={PLACEHOLDER[effectiveType]}
                 value={inputValue}
                 onChange={(event) => setInputValue(event.target.value)}
